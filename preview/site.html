@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>海斗帮手 · 纯截屏识别的海克斯大乱斗桌面助手</title>
+  <meta name="description" content="不连客户端、不读内存、不注入进程。支持选人补位、海克斯三选一实时评分、商店阶段出装框选与敌方阵容针对建议。" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #e9eff7;
+      --stage-bg: #0b1220;
+      --stage-surface: #121d30;
+      --stage-border: rgba(148, 179, 224, 0.20);
+      --text: #0f172a;
+      --text-2: #334155;
+      --text-3: #475569;
+      --accent: #185ec4;
+      --accent-hover: #134ca1;
+      --accent-text: #1450a8;
+      --accent-soft: rgba(24, 94, 196, 0.10);
+      --gold: #b7791f;
+      --gold-bright: #f5b749;
+      --good: #15803d;
+      --good-bright: #4ade80;
+      --line: rgba(15, 23, 42, 0.10);
+      --radius: 16px;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .wrap {
+      width: min(1120px, calc(100% - 36px));
+      margin: 0 auto;
+    }
+
+    /* 极简单行顶栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(244, 247, 251, 0.90);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+    .nav a:hover { color: var(--text); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+    }
+    .btn-ghost:hover {
+      background: var(--surface-soft);
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+    .btn-ghost:active { transform: scale(0.98); }
+
+    /* 通栏上下堆叠首屏 */
+    .hero {
+      padding: 46px 0 52px;
+      text-align: center;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--text-2);
+      font-weight: 500;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .meta-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .hero h1 {
+      margin: 16px auto 12px;
+      max-width: 820px;
+      font-size: clamp(27px, 4.4vw, 50px);
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      color: var(--text);
+      text-wrap: balance;
+    }
+    .hero-sub {
+      margin: 0 auto 24px;
+      max-width: 620px;
+      font-size: 16px;
+      color: var(--text-2);
+      line-height: 1.65;
+      text-wrap: balance;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px 16px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 10px 24px rgba(24, 94, 196, 0.24);
+      transition: background 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 12px 28px rgba(24, 94, 196, 0.30);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .hero-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+    .hero-links a:hover { text-decoration: underline; }
+    .hero-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    /* 首屏核心视觉：深海蓝无焦点浮窗实战画幅 */
+    .stage-shell {
+      margin-top: 28px;
+      background: radial-gradient(120% 100% at 50% 0%, #15243d 0%, #0b1220 62%);
+      color: #e6edf7;
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 24px 56px rgba(11, 18, 32, 0.22);
+      overflow: hidden;
+      text-align: left;
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 13px 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--stage-border);
+    }
+    .stage-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #dbeafe;
+      font-weight: 600;
+    }
+    .stage-id img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    .live-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.14);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    .stage-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+      max-width: 100%;
+    }
+    .stage-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 160ms ease, color 160ms ease;
+    }
+    .stage-tab[aria-selected="true"] {
+      background: #1d6fe2;
+      color: #ffffff;
+    }
+    .stage-body {
+      padding: 22px 24px 24px;
+      min-height: 298px;
+    }
+    .stage-panel {
+      display: none;
+      animation: panelIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .stage-panel.active { display: block; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: 16px;
+    }
+    .stage-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .stage-head .hint {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .aug-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .aug-card {
+      background: rgba(18, 29, 48, 0.88);
+      border: 1px solid var(--stage-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .aug-card.best {
+      border-color: rgba(245, 183, 73, 0.72);
+      background: linear-gradient(180deg, rgba(245, 183, 73, 0.14), rgba(18, 29, 48, 0.96));
+    }
+    .aug-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-prism { background: rgba(192, 132, 252, 0.24); color: #f3e8ff; }
+    .badge-gold { background: rgba(245, 183, 73, 0.22); color: #fef08a; }
+    .badge-best { background: #f5b749; color: #1e1302; }
+    .badge-rule { background: rgba(245, 183, 73, 0.18); color: #fde68a; }
+    .aug-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .aug-score {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .aug-score.pos { color: var(--good-bright); }
+    .aug-score.neg { color: #f87171; }
+    .aug-meta {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .stage-verdict {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .stage-verdict strong { color: #fde68a; }
+
+    .shop-demo {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .shop-block { padding: 4px 0; }
+    .shop-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(29, 111, 226, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .item-seq {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .item-slot {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 179, 224, 0.16);
+    }
+    .item-slot.owned {
+      border-color: rgba(74, 222, 128, 0.48);
+      background: rgba(21, 128, 61, 0.18);
+    }
+    .item-slot.next {
+      border-color: rgba(245, 183, 73, 0.76);
+      background: rgba(245, 183, 73, 0.14);
+    }
+    .item-slot .slot-k { font-size: 12px; color: #cbd5e1; }
+    .item-slot .slot-v { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .item-slot .slot-s { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+
+    .rule-line {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(245, 183, 73, 0.11);
+      border-left: 3px solid var(--gold-bright);
+      font-size: 14px;
+      color: #f1f5f9;
+      margin-top: 10px;
+    }
+    .rule-line strong { color: #fde68a; }
+
+    /* 中后段差异化节奏，告别连续四屏细线复读 */
+    .sec-title {
+      margin: 0 0 8px;
+      font-size: clamp(23px, 3vw, 32px);
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .sec-lead {
+      margin: 0 0 28px;
+      max-width: 620px;
+      font-size: 15px;
+      color: var(--text-2);
+    }
+
+    /* 区段 1：浅色实体步进带（工作流程） */
+    .band-workflow {
+      background: var(--surface);
+      padding: 58px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .flow-step {
+      padding: 20px 22px;
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+    .flow-num {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .flow-step h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .flow-step p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-2);
+    }
+
+    /* 区段 2：非对称双栏（左暗色指标仪表盘 + 右核心能力说明） */
+    .band-caps {
+      padding: 64px 0;
+    }
+    .caps-split {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .metrics-panel {
+      background: var(--stage-bg);
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+    }
+    .metrics-panel h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .metric-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 179, 224, 0.16);
+    }
+    .metric-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .metric-row .k { font-size: 13px; color: #cbd5e1; }
+    .metric-row .v { font-size: 22px; font-weight: 800; color: #ffffff; }
+    .metric-row .v.gold { color: var(--gold-bright); }
+    .caps-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 32px;
+    }
+    .cap-item h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .cap-item p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-2);
+    }
+
+    /* 区段 3：下载与三步教程 */
+    .band-dl {
+      padding: 12px 0 64px;
+    }
+    .dl-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 36px;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+    }
+    .dl-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 14px;
+      color: var(--text-2);
+      margin: 10px 0 18px;
+    }
+    .cmd-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.10);
+      color: #ffffff;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .tut-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 16px;
+    }
+    .tut-list li {
+      display: flex;
+      gap: 12px;
+      font-size: 15px;
+      color: var(--text-2);
+    }
+    .tut-idx {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    /* 区段 4：项目合规红线 */
+    .band-rules {
+      background: var(--surface-soft);
+      padding: 52px 0;
+      border-top: 1px solid var(--line);
+    }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 20px;
+    }
+    .rule-check {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 10px 12px;
+      background: var(--surface);
+      border-radius: 10px;
+    }
+    .rule-check::before {
+      content: "✓";
+      color: var(--good);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 32px 0 44px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+    .foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .foot-links a:hover { color: var(--accent-text); }
+
+    @media (max-width: 960px) {
+      .caps-split, .dl-panel, .shop-demo { grid-template-columns: 1fr; }
+      .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .m-br { display: none; }
+    @media (max-width: 720px) {
+      .m-br { display: inline; }
+      .nav { display: none; }
+      .wrap { width: calc(100% - 28px); }
+      .hero { padding: 24px 0 36px; }
+      .meta-pill { font-size: 12px; padding: 4px 11px; }
+      .hero h1 { font-size: 27px; margin: 12px auto 10px; }
+      .hero-sub { font-size: 14px; margin-bottom: 18px; }
+      .btn-primary { height: 42px; padding: 0 20px; font-size: 14px; }
+      .hero-note { font-size: 12px; }
+      .stage-shell { margin-top: 18px; border-radius: 16px; }
+      .stage-bar { padding: 10px 12px; gap: 8px; }
+      .live-chip { display: none; }
+      .stage-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .stage-tab { font-size: 12px; padding: 6px 4px; text-align: center; }
+      .stage-body { padding: 14px; min-height: 220px; }
+      .stage-head { margin-bottom: 12px; }
+      .stage-head h2 { font-size: 15px; }
+      .stage-head .hint { font-size: 12px; }
+      .aug-grid, .flow-grid, .caps-list, .item-seq, .rules-grid { grid-template-columns: 1fr; }
+      .aug-card { padding: 13px 14px; gap: 6px; }
+      .aug-score { font-size: 24px; }
+      .dl-panel { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#">
+        <img src="../site/public/assets/brand-icon.png" alt="海斗帮手图标" />
+        <span>海斗帮手</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#workflow">工作流程</a>
+        <a href="#capabilities">核心能力</a>
+        <a href="#download">下载与教程</a>
+        <a href="#compliance">合规边界</a>
+      </nav>
+      <a class="btn-ghost" href="./miniprogram.html">小程序版预览</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="meta-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="meta-pill-text"><span class="mono">16.23</span> · 840万+局 · <span class="mono">1.3.0-test.14</span></span>
+        </div>
+        <h1>纯截屏识别的<br class="m-br" />海克斯大乱斗桌面助手</h1>
+        <p class="hero-sub">
+          不连客户端、不读内存、不注入进程。选人自动提示补位，局内三选一实时给出增量评分，开商店框选阶段出装与敌方针对策略。
+        </p>
+        <div class="hero-cta">
+          <a id="primary-dl" class="btn-primary" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">
+            下载 Windows 便携版（1.3.0-test.14）
+          </a>
+          <div class="hero-links">
+            <a href="#download">查看三步教程</a>
+            <a href="./miniprogram.html">手机查数据（小程序）</a>
+          </div>
+        </div>
+        <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div>
+
+        <div class="stage-shell" aria-label="桌面端与游戏内浮窗运行示意">
+          <div class="stage-bar">
+            <div class="stage-id">
+              <img src="../site/public/assets/brand-icon.png" alt="" />
+              <span>局内无焦点浮窗</span>
+              <span class="live-chip"><span class="live-dot"></span>纯截屏 · 18ms</span>
+            </div>
+            <div class="stage-tabs" role="tablist" aria-label="功能画面切换">
+              <button class="stage-tab" role="tab" aria-selected="true" data-stage="offer">海克斯三选一</button>
+              <button class="stage-tab" role="tab" aria-selected="false" data-stage="shop">商店出装</button>
+              <button class="stage-tab" role="tab" aria-selected="false" data-stage="enemy">敌方针对</button>
+            </div>
+          </div>
+
+          <div class="stage-body">
+            <!-- 画面 1：海克斯三选一 -->
+            <div class="stage-panel active" id="stage-offer" role="tabpanel">
+              <div class="stage-head">
+                <h2 id="demo-hero-title">疾风剑豪 · 亚索（T0 · 胜率 58.6%）</h2>
+                <span class="hint">按贝叶斯平滑 Δ 排序 · 自动标注首选卡</span>
+              </div>
+              <div class="aug-grid" id="demo-aug-grid"></div>
+              <div class="stage-verdict" id="demo-verdict">
+                <span>浮窗结论：优先拿高样本正增量海克斯，不抢游戏输入焦点</span>
+                <span class="mono">无边框 4K / 2K / 1080p 自适配</span>
+              </div>
+            </div>
+
+            <!-- 画面 2：商店阶段出装 -->
+            <div class="stage-panel" id="stage-shop" role="tabpanel">
+              <div class="stage-head">
+                <h2>商店左下 6 格装备栏融合 · 关店大件只进不出</h2>
+                <span class="hint">不受阵亡灰屏、主动装冷却或底部 HUD 缩放干扰</span>
+              </div>
+              <div class="shop-demo">
+                <div class="shop-block">
+                  <div class="shop-nav-pill">→ 往右切「战士」分类找 #3 无穷饥渴</div>
+                  <div class="item-seq">
+                    <div class="item-slot owned">
+                      <div class="slot-k">第 1 件 · 已购锁定</div>
+                      <div class="slot-v">贪欲九头蛇</div>
+                      <div class="slot-s mono">3300g · 关店不回退</div>
+                    </div>
+                    <div class="item-slot owned">
+                      <div class="slot-k">第 2 件 · 已购锁定</div>
+                      <div class="slot-v">死亡之舞</div>
+                      <div class="slot-s mono">3300g · 胜率 53.0%</div>
+                    </div>
+                    <div class="item-slot next">
+                      <div class="slot-k">第 3 件 · 当前目标</div>
+                      <div class="slot-v">无穷饥渴</div>
+                      <div class="slot-s mono">3100g · 胜率 53.6%</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="shop-block">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                    <strong style="color:#f8fafc;font-size:15px;">当前对局针对提示</strong>
+                    <span class="badge badge-rule">规则推荐 · 非统计结论</span>
+                  </div>
+                  <div class="rule-line">
+                    <strong>克制高回复/吸血：</strong>先出 <strong>800g 死刑宣告</strong> 卡节奏，避开过早裸合低性价比重伤大件（炼金链锯剑 40.5% / 莫雷洛秘典 44.3%）。
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 画面 3：敌方动态针对 -->
+            <div class="stage-panel" id="stage-enemy" role="tabpanel">
+              <div class="stage-head">
+                <h2>阶段一开局双边分析 + 阶段二局中优势核心针对</h2>
+                <span class="hint">加载页自动识别双方 10 人 · 局中按 Tab 同步 KDA 与出装</span>
+              </div>
+              <div class="shop-demo">
+                <div class="shop-block">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <strong style="color:#f8fafc;">阶段一 · 加载页双边对位</strong>
+                    <span class="badge badge-rule">规则推荐 · 非统计结论</span>
+                  </div>
+                  <p style="margin:0 0 10px;font-size:14px;color:#cbd5e1;">
+                    敌方：索拉卡 · 蒙多 · 卡尔玛 · 璐璐 · 奥恩（高回复 2 · 厚护盾 2 · 高坦度 2）
+                  </p>
+                  <div class="rule-line">
+                    <strong>开局策略：</strong>我方偏纯法伤，敌方大概率叠魔抗；法核第 2–3 件提前规划百分比法穿，物理位优先考虑 2500g 巨蛇之牙破盾。
+                  </div>
+                </div>
+                <div class="shop-block">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <strong style="color:#f8fafc;">阶段二 · Tab 记分板动态威胁</strong>
+                    <span class="badge badge-best">实时联动</span>
+                  </div>
+                  <p style="margin:0;font-size:14px;color:#cbd5e1;line-height:1.7;">
+                    检测到敌方物理核心发育领先且成型暴击装 → 自动提示前排补 <strong>冰霜之心（2500g）</strong> / <strong>兰顿之兆</strong>，战士补 <strong>死亡之舞</strong>。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 工作流程 -->
+    <section id="workflow" class="band-workflow">
+      <div class="wrap">
+        <h2 class="sec-title">从选人到成型，三步无感衔接</h2>
+        <p class="sec-lead">只在需要决策的瞬间出现，不抢游戏焦点、不遮挡技能栏。</p>
+        <div class="flow-grid">
+          <div class="flow-step">
+            <div class="flow-num mono">01 · 选人阶段</div>
+            <h3>英雄评级与阵容补位</h3>
+            <p>自动识别预选栏与我方队伍头像，直接标注国服胜率评级，并基于伤害与前排构成给出选人补位建议。</p>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num mono">02 · 海克斯三选一</div>
+            <h3>毫秒级 Δ 增量排序</h3>
+            <p>捕捉海克斯卡片后立即比对 840 万局统计表，给出单卡胜率增量、样本可信度及海克斯×出装联动提醒。</p>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num mono">03 · 商店与 Tab 记分板</div>
+            <h3>阶段出装与动态反制</h3>
+            <p>融合商店左下干净装备栏与关店大件锁，稳定推进第 1→2→3 件目标；结合加载页和 Tab 识别给出针对装建议。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 多屏 / HDR / 离线能力（左暗色指标仪表盘 + 右能力清单） -->
+    <section id="capabilities" class="band-caps">
+      <div class="wrap">
+        <h2 class="sec-title">多屏幕、HDR 与完全离线数据</h2>
+        <p class="sec-lead">针对高分屏、带鱼屏与 Windows HDR 环境做过实机校准，不依赖云端实时查询也能跑满全部功能。</p>
+        <div class="caps-split">
+          <div class="metrics-panel" aria-label="当前内置数据概览">
+            <h3>随包内置只读数据快照</h3>
+            <div class="metric-row">
+              <span class="k">数据版本</span>
+              <span class="v mono" id="stat-patch">16.23 #22</span>
+            </div>
+            <div class="metric-row">
+              <span class="k">统计样本局数</span>
+              <span class="v gold mono" id="stat-matches">840万+局</span>
+            </div>
+            <div class="metric-row">
+              <span class="k">英雄 / 海克斯</span>
+              <span class="v mono" id="stat-counts">173 / 320</span>
+            </div>
+            <div class="metric-row">
+              <span class="k">针对知识库</span>
+              <span class="v mono">6 场景 · 5 流派</span>
+            </div>
+          </div>
+          <div class="caps-list">
+            <div class="cap-item">
+              <h3>多纵横比与商店拖拽自适应</h3>
+              <p>统一 16:9（1080p/2K/4K）、16:10、21:9 与 32:9 坐标锚点；商店窗口拖偏时按金边动态对齐，底部装备栏支持多档 HUD 缩放自校准。</p>
+            </div>
+            <div class="cap-item">
+              <h3>Windows HDR 面板兼容</h3>
+              <p>针对 OLED / Mini-LED 开启 HDR 后 GDI 截屏泛白问题，专门校准商店与记分板外观门控，避免漏识别或关店残影。</p>
+            </div>
+            <div class="cap-item">
+              <h3>全量离线内置与毫秒比对</h3>
+              <p>英雄胜率、海克斯统计、装备图标向量与独立出装知识库全部随包内置；装备识别基于 20×20 归一化矩阵点乘，不走重 OCR。</p>
+            </div>
+            <div class="cap-item">
+              <h3>统计基线与规则建议分离</h3>
+              <p>常规核心出装严格来自公开统计数据；针对敌方阵容的防装、重伤与破盾建议均显式标注「规则推荐 · 非统计结论」。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下载与教程 -->
+    <section id="download" class="band-dl">
+      <div class="wrap">
+        <div class="dl-panel">
+          <div>
+            <h2 class="sec-title" style="margin-bottom:6px;">海斗帮手 便携版 <span class="mono" id="dl-ver">1.3.0-test.14</span></h2>
+            <div class="dl-meta">
+              <span>Windows 10/11 64 位</span>
+              <span>免安装解压即用（约 128 MB）</span>
+              <span>官方资料 <span class="mono" id="dl-snap">2026-11-30</span></span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+              <a id="dl-btn" class="btn-primary" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub Release 下载</a>
+              <a class="btn-ghost" style="height:46px;padding:0 18px;" href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈（Issues）</a>
+            </div>
+            <div class="cmd-box">
+              <code class="mono" id="sha-cmd">Get-FileHash .\AramHex-Portable-1.3.0-test.14.zip -Algorithm SHA256</code>
+              <button class="copy-btn" type="button" id="copy-sha">复制校验命令</button>
+            </div>
+          </div>
+          <ol class="tut-list">
+            <li><span class="tut-idx">1</span><span>下载便携 zip 并解压到任意目录，双击主程序在系统托盘常驻。</span></li>
+            <li><span class="tut-idx">2</span><span>游戏内设为「无边框」模式；选人自动标出胜率评级，海克斯三选一自动叠加评分。</span></li>
+            <li><span class="tut-idx">3</span><span>按 <strong>P</strong> 开商店自动框选下一件出装与分类导航；按 <strong>Tab</strong> 同步敌方核心针对提示。</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 合规边界与署名 -->
+    <section id="compliance" class="band-rules">
+      <div class="wrap">
+        <h2 class="sec-title">项目边界与安全承诺</h2>
+        <p class="sec-lead">海斗帮手只做纯截屏视觉辅助，以下硬性红线写入仓库约定并由自动化回归持续检验。</p>
+        <div class="rules-grid">
+          <div class="rule-check">不连接 LCU 客户端接口</div>
+          <div class="rule-check">不访问 2999 实时端口</div>
+          <div class="rule-check">不读取游戏进程内存</div>
+          <div class="rule-check">不注入游戏进程或 DLL</div>
+          <div class="rule-check">不模拟任何键鼠输入</div>
+          <div class="rule-check">不默认上传玩家或队友 ID</div>
+          <div class="rule-check">无广告、无付费、纯非商用</div>
+          <div class="rule-check">全部代码与构建公开可审计</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-row">
+        <div><strong>数据来源署名：</strong><span id="foot-attr">海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0</span></div>
+        <div class="foot-links">
+          <a href="./miniprogram.html">小程序版预览</a>
+          <a href="./index.html">双端预览总览</a>
+          <a href="https://github.com/WUYUPENGG/aramhex" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">反馈问题</a>
+        </div>
+      </div>
+      <div id="foot-art">
+        统计数据的 CC BY-NC 4.0 许可不覆盖英雄头像、装备图标等游戏美术资源，其版权属于 Riot Games / 腾讯；本站点与小程序仅展示非商用统计数据与规则知识。
+      </div>
+    </div>
+  </footer>
+
+  <script src="../shared/data/catalog.js"></script>
+  <script>
+    (function () {
+      function fmtGames(n) {
+        const num = Number(n || 0);
+        if (num >= 10000) return `${(num / 10000).toFixed(1).replace(/\.0$/, "")}万局`;
+        return `${num.toLocaleString()}局`;
+      }
+
+      const cat = window.ARAMHEX_CATALOG;
+      if (cat && cat.meta) {
+        const m = cat.meta;
+        const wan = Math.floor((m.total_matches || 8400000) / 10000);
+        document.getElementById("meta-pill-text").innerHTML =
+          `版本 <span class="mono">${m.patch}</span> · ${wan}万+局 · <span class="mono">${m.release_version}</span>`;
+        document.getElementById("stat-patch").textContent = `${m.patch} #${m.dataset_seq}`;
+        document.getElementById("stat-matches").textContent = `${wan}万+局`;
+        document.getElementById("stat-counts").textContent = `${m.hero_count} / ${m.augment_count}`;
+        document.getElementById("dl-ver").textContent = m.release_version;
+        document.getElementById("dl-snap").textContent = m.static_generated || "2026-11-30";
+        document.getElementById("primary-dl").href = m.release_url;
+        document.getElementById("dl-btn").href = m.release_url;
+        document.getElementById("foot-attr").textContent = m.data_attribution;
+        document.getElementById("foot-art").textContent = m.art_copyright_notice;
+
+        const topHero = (cat.heroes || []).find(h => (h.top_augments || []).length >= 3);
+        if (topHero) {
+          const winPct = ((topHero.win || 0) * 100).toFixed(1);
+          document.getElementById("demo-hero-title").textContent =
+            `${topHero.nick ? topHero.nick + " · " : ""}${topHero.name}（${topHero.grade} · 胜率 ${winPct}%）`;
+          const rarLabel = { prismatic: ["棱彩", "badge-prism"], gold: ["黄金", "badge-gold"], silver: ["白银", "badge-gold"] };
+          const augs = topHero.top_augments.slice(0, 3);
+          document.getElementById("demo-aug-grid").innerHTML = augs.map((a, idx) => {
+            const [rText, rCls] = rarLabel[a.rarity] || ["黄金", "badge-gold"];
+            const sign = a.delta >= 0 ? "+" : "";
+            return `
+              <div class="aug-card ${idx === 0 ? "best" : ""}">
+                <div class="aug-top">
+                  <span class="badge ${rCls}">${rText}</span>
+                  ${idx === 0 ? '<span class="badge badge-best">首选推荐</span>' : `<span class="badge" style="background:rgba(148,163,184,0.20);color:#e2e8f0;">备选 #${idx + 1}</span>`}
+                </div>
+                <div class="aug-name">${a.name}</div>
+                <div class="aug-score ${a.delta >= 0 ? "pos" : "neg"} mono">${sign}${a.delta.toFixed(1)}</div>
+                <div class="aug-meta">单卡胜率 <span class="mono">${(a.win * 100).toFixed(1)}%</span> · ${fmtGames(a.games)}</div>
+              </div>`;
+          }).join("");
+          document.getElementById("demo-verdict").innerHTML =
+            `<span>浮窗建议：首选 <strong>${augs[0].name}</strong>（Δ ${augs[0].delta >= 0 ? "+" : ""}${augs[0].delta.toFixed(1)}，样本 ${fmtGames(augs[0].games)}）</span><span class="mono">无边框 4K / 2K / 1080p 自适配</span>`;
+        }
+      }
+
+      const tabs = document.querySelectorAll(".stage-tab");
+      const panels = document.querySelectorAll(".stage-panel");
+      tabs.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.stage;
+          tabs.forEach(t => t.setAttribute("aria-selected", String(t === btn)));
+          panels.forEach(p => p.classList.toggle("active", p.id === `stage-${key}`));
+        });
+      });
+
+      const copyBtn = document.getElementById("copy-sha");
+      copyBtn.addEventListener("click", async () => {
+        const text = document.getElementById("sha-cmd").textContent.trim();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          }
+          copyBtn.textContent = "已复制";
+          setTimeout(() => { copyBtn.textContent = "复制校验命令"; }, 1800);
+        } catch {
+          copyBtn.textContent = "请手动复制";
+          setTimeout(() => { copyBtn.textContent = "复制校验命令"; }, 1800);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

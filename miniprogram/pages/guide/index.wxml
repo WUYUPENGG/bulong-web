@@ -1,0 +1,18 @@
+<view class="wrap">
+  <view class="card">
+    <view class="title">{{meta.app_name}} · 桌面端（{{meta.release_version}}）</view>
+    <view class="muted" style="margin-top:8rpx;">数据版本 {{meta.patch}}（#{{meta.dataset_seq}}） · 官方资料 {{meta.static_generated}}</view>
+    <button style="margin-top:20rpx;background:#1d6fe2;color:#ffffff;" bindtap="copyDownload">复制桌面端下载链接</button>
+  </view>
+  <view class="card">
+    <view class="title">项目合规边界</view>
+    <block wx:for="{{compliance}}" wx:key="*this">
+      <view class="muted" style="margin-top:8rpx;">✓ {{item}}</view>
+    </block>
+  </view>
+  <view class="card">
+    <view class="title">数据署名与版权</view>
+    <view class="muted" style="margin-top:8rpx;">{{meta.data_attribution}}</view>
+    <view class="muted" style="margin-top:8rpx;">{{meta.art_copyright_notice}}</view>
+  </view>
+</view>

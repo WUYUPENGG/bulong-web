@@ -1,0 +1,14 @@
+<view class="wrap">
+  <input class="search" placeholder="搜英雄名或称号（版本 {{patch}}）" bindinput="onSearch" />
+  <block wx:for="{{heroes}}" wx:key="id">
+    <view class="card">
+      <view style="display:flex;justify-content:space-between;align-items:center;">
+        <text class="title">#{{item.rank}} {{item.name}}（{{item.grade}}）</text>
+        <text style="font-weight:700;color:#15803d;">{{item.win ? (item.win * 100).toFixed(1) + '%' : '--'}}</text>
+      </view>
+      <view class="muted" style="margin-top:8rpx;">
+        核心三件：<block wx:for="{{item.core_items}}" wx:for-item="ci" wx:key="id">{{ci.name}} </block>
+      </view>
+    </view>
+  </block>
+</view>

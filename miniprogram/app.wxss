@@ -1,0 +1,33 @@
+page {
+  background-color: #f4f7fb;
+  color: #0f172a;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+.wrap { padding: 20rpx 24rpx 40rpx; }
+.card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+  border: 1rpx solid rgba(15, 23, 42, 0.08);
+}
+.title { font-size: 30rpx; font-weight: 700; color: #0f172a; }
+.muted { font-size: 24rpx; color: #64748b; }
+.rule-note {
+  padding: 14rpx 20rpx;
+  border-radius: 16rpx;
+  background: #fef9c3;
+  color: #a16207;
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-bottom: 18rpx;
+}
+.search {
+  background: #ffffff;
+  border: 1rpx solid rgba(15, 23, 42, 0.12);
+  border-radius: 16rpx;
+  padding: 16rpx 22rpx;
+  margin-bottom: 18rpx;
+  font-size: 28rpx;
+}

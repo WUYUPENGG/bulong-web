@@ -1,0 +1,9 @@
+<view class="wrap">
+  <input class="search" placeholder="搜海克斯名称或效果" bindinput="onSearch" />
+  <block wx:for="{{augments}}" wx:key="id">
+    <view class="card">
+      <view class="title">{{item.name}}</view>
+      <view class="muted" style="margin-top:8rpx;">{{item.desc}}</view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,15 @@
+<view class="wrap">
+  <view class="rule-note">敌方针对装与避坑提醒：{{disclaimer}}</view>
+  <block wx:for="{{scenarios}}" wx:key="label">
+    <view class="card">
+      <view class="title">{{item.label}}</view>
+      <view class="muted" style="margin-top:8rpx;">{{item.advice}}</view>
+    </view>
+  </block>
+  <block wx:for="{{traps}}" wx:key="item_id">
+    <view class="card">
+      <view class="title">避坑：{{item.name}}（{{item.price}}g）</view>
+      <view class="muted" style="margin-top:6rpx;">过早裸合胜率偏低，建议先出 800g 重伤小件</view>
+    </view>
+  </block>
+</view>
