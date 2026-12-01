@@ -1,0 +1,217 @@
+---
+import "../styles/apple.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="./assets/brand-icon.png" />
+  </head>
+  <body>
+    <slot />
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script is:inline src="./vendor/gsap.min.js"></script>
+    <script is:inline src="./vendor/ScrollTrigger.min.js"></script>
+    <script is:inline src="./vendor/lenis.min.js"></script>
+    <script is:inline>
+      (function () {
+        // 1) 三阶段物理滑动胶囊
+        const segThumb = document.getElementById("seg-thumb");
+        const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
+        const slides = Array.from(document.querySelectorAll(".story-slide"));
+        const storySegs = Array.from(document.querySelectorAll(".story-seg"));
+        let activeSlide = 0;
+
+        function positionThumb(idx, instant) {
+          const btn = segBtns[idx];
+          if (!btn || !segThumb) return;
+          const left = btn.offsetLeft - 4;
+          const width = btn.offsetWidth;
+          if (instant) {
+            segThumb.style.transition = "none";
+            segThumb.style.width = `${width}px`;
+            segThumb.style.transform = `translateX(${left}px)`;
+            segThumb.offsetHeight;
+            segThumb.style.transition = "";
+          } else {
+            segThumb.style.width = `${width}px`;
+            segThumb.style.transform = `translateX(${left}px)`;
+          }
+        }
+
+        function setStorySlide(idx) {
+          if (idx === activeSlide && slides[idx] && slides[idx].classList.contains("active")) return;
+          activeSlide = idx;
+          segBtns.forEach((b, i) => {
+            b.classList.toggle("active", i === idx);
+            b.setAttribute("aria-selected", String(i === idx));
+          });
+          slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+          positionThumb(idx, false);
+          storySegs.forEach((seg, i) => {
+            seg.classList.toggle("done", i < idx);
+            seg.classList.toggle("active", i === idx);
+          });
+        }
+
+        segBtns.forEach((btn, idx) => btn.addEventListener("click", () => setStorySlide(idx)));
+        positionThumb(0, true);
+        window.addEventListener("resize", () => positionThumb(activeSlide, true));
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => positionThumb(activeSlide, true));
+        }
+
+        // 2) 复制 SHA-256 校验命令与结果 Toast
+        const toast = document.getElementById("toast");
+        let toastTimer = null;
+        function showToast(msg) {
+          if (!toast) return;
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+        }
+        const copyBtn = document.getElementById("copy-sha");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            const cmd = (document.getElementById("sha-cmd")?.textContent || "").trim();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(cmd);
+              }
+              showToast("已复制：Get-FileHash SHA256 校验命令");
+            } catch {
+              showToast("复制受限，请手动选中命令复制");
+            }
+          });
+        }
+
+        // 3) Lenis 平滑滚轮惯性 + GSAP ScrollTrigger 协同（支持减少动态效果分流）
+        if (window.gsap && window.ScrollTrigger) {
+          gsap.registerPlugin(ScrollTrigger);
+          const nav = document.getElementById("global-nav");
+          const mm = gsap.matchMedia();
+
+          mm.add("(prefers-reduced-motion: no-preference)", () => {
+            let lenis = null;
+            if (window.Lenis) {
+              lenis = new Lenis({ duration: 1.05, smoothWheel: true, touchMultiplier: 1.5 });
+              lenis.on("scroll", ScrollTrigger.update);
+              gsap.ticker.add((time) => lenis.raf(time * 1000));
+              gsap.ticker.lagSmoothing(0);
+              document.querySelectorAll("a[href^='#']").forEach((anchor) => {
+                anchor.addEventListener("click", (e) => {
+                  const id = anchor.getAttribute("href");
+                  if (!id || id === "#") return;
+                  const target = document.querySelector(id);
+                  if (target) {
+                    e.preventDefault();
+                    lenis.scrollTo(target, { offset: -48 });
+                  }
+                });
+              });
+            }
+
+            const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+            heroTl
+              .from(".hero-line-inner", { yPercent: 105, opacity: 0, duration: 0.56, stagger: 0.08 })
+              .from(".hero-in", { y: 14, opacity: 0, duration: 0.42, stagger: 0.05 }, "-=0.32")
+              .from("#hero-device", { y: 24, scale: 0.96, opacity: 0, duration: 0.58 }, "-=0.28");
+
+            gsap.timeline({
+              scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 0.6 },
+            })
+              .to(".hero-title", { y: -32, scale: 0.96, ease: "none" }, 0)
+              .to("#hero-device", { scale: 1.05, y: -26, ease: "none" }, 0)
+              .to("#hero-aura", { scale: 1.24, opacity: 0.72, ease: "none" }, 0);
+
+            if (window.innerWidth > 720) {
+              ScrollTrigger.create({
+                trigger: "#story-stage",
+                start: "top top",
+                end: "+=1400",
+                pin: true,
+                scrub: 0.4,
+                onUpdate: (self) => {
+                  const p = self.progress;
+                  setStorySlide(p < 0.34 ? 0 : p < 0.68 ? 1 : 2);
+                },
+              });
+            }
+
+            const clauses = Array.from(document.querySelectorAll(".m-clause"));
+            ScrollTrigger.create({
+              trigger: "#manifesto",
+              start: "top 72%",
+              end: "bottom 56%",
+              scrub: 0.3,
+              onUpdate: (self) => {
+                const litCount = Math.ceil(self.progress * clauses.length);
+                clauses.forEach((el, i) => el.classList.toggle("lit", i < litCount));
+              },
+            });
+
+            gsap.from(".bento-card", {
+              y: 30,
+              opacity: 0,
+              duration: 0.62,
+              stagger: 0.08,
+              ease: "power3.out",
+              scrollTrigger: { trigger: ".bento-grid", start: "top 80%", once: true },
+            });
+
+            document.querySelectorAll("[data-count]").forEach((el) => {
+              const target = Number(el.dataset.count || 0);
+              const suffix = el.dataset.suffix || "";
+              const obj = { val: Math.max(1, Math.floor(target * 0.62)) };
+              ScrollTrigger.create({
+                trigger: el,
+                start: "top 85%",
+                once: true,
+                onEnter: () => {
+                  gsap.to(obj, {
+                    val: target,
+                    duration: 0.85,
+                    ease: "power2.out",
+                    onUpdate: () => { el.textContent = `${Math.round(obj.val)}${suffix}`; },
+                  });
+                },
+              });
+            });
+
+            return () => {
+              if (lenis) lenis.destroy();
+            };
+          });
+
+          mm.add("(prefers-reduced-motion: reduce)", () => {
+            document.querySelectorAll(".m-clause").forEach((el) => el.classList.add("lit"));
+          });
+
+          if (nav) {
+            ScrollTrigger.create({
+              trigger: "#manifesto",
+              start: "top 52px",
+              end: "max",
+              onEnter: () => nav.classList.add("light-nav"),
+              onLeaveBack: () => nav.classList.remove("light-nav"),
+            });
+          }
+          ScrollTrigger.refresh();
+        }
+      })();
+    </script>
+  </body>
+</html>

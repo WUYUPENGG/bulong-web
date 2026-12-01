@@ -1,37 +1,48 @@
 ---
 import catalog from "../../../shared/data/catalog.json";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import GlobalNav from "../components/GlobalNav.astro";
+import HeroStage from "../components/HeroStage.astro";
+import StoryStage from "../components/StoryStage.astro";
+import Manifesto from "../components/Manifesto.astro";
+import BentoGrid from "../components/BentoGrid.astro";
+import DownloadSection from "../components/DownloadSection.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+
 const m = catalog.meta;
 const topHero = catalog.heroes.find((h) => (h.top_augments || []).length >= 3) ?? catalog.heroes[0];
 ---
 
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{m.app_name} · 纯截屏识别的海克斯大乱斗桌面助手</title>
-    <meta name="description" content={m.tagline} />
-  </head>
-  <body>
-    <main style="max-width:960px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.65;">
-      <p>版本 {m.patch}（#{m.dataset_seq}） · {m.total_matches.toLocaleString()} 局统计 · 便携版 {m.release_version}</p>
-      <h1>{m.app_name}：{m.tagline}</h1>
-      <p><a href={m.release_url}>下载 Windows 便携版（{m.release_version}）</a></p>
-      {topHero && (
-        <section>
-          <h2>当前胜率榜首示例：{topHero.name}（{topHero.grade} · {((topHero.win ?? 0) * 100).toFixed(1)}%）</h2>
-          <p>核心三件：{topHero.core_items.map((i) => i.name).join(" → ")}</p>
-        </section>
-      )}
-      <section>
-        <h2>合规边界</h2>
-        <ul>
-          {catalog.compliance.map((line) => <li>{line}</li>)}
-        </ul>
-      </section>
-      <footer>
-        <p>{m.data_attribution}</p>
-        <p>{m.art_copyright_notice}</p>
-      </footer>
-    </main>
-  </body>
-</html>
+<BaseLayout title={`${m.app_name} · 纯截屏识别的海克斯大乱斗桌面助手`} description={m.tagline}>
+  <GlobalNav appName={m.app_name} />
+  <main>
+    <HeroStage
+      patch={m.patch}
+      totalMatches={m.total_matches}
+      releaseVersion={m.release_version}
+      releaseUrl={m.release_url}
+      topHero={topHero}
+    />
+    <StoryStage heroes={catalog.heroes} />
+    <Manifesto />
+    <BentoGrid
+      patch={m.patch}
+      datasetSeq={m.dataset_seq}
+      totalMatches={m.total_matches}
+      heroCount={m.hero_count}
+      augmentCount={m.augment_count}
+    />
+    <DownloadSection
+      releaseVersion={m.release_version}
+      releaseUrl={m.release_url}
+      issuesUrl={m.issues_url}
+      staticGenerated={m.static_generated}
+    />
+  </main>
+  <SiteFooter
+    dataAttribution={m.data_attribution}
+    artCopyrightNotice={m.art_copyright_notice}
+    repoUrl={m.repo_url}
+    issuesUrl={m.issues_url}
+  />
+</BaseLayout>

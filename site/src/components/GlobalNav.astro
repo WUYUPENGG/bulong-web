@@ -1,0 +1,25 @@
+---
+interface Props {
+  appName: string;
+}
+const { appName } = Astro.props;
+---
+
+<header class="global-nav" id="global-nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <img src="./assets/brand-icon.png" alt={appName} />
+      <span>{appName}</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#story">实机流程</a>
+      <a href="#manifesto">安全边界</a>
+      <a href="#bento">核心能力</a>
+      <a href="#download">下载与教程</a>
+    </nav>
+    <div class="nav-cta-group">
+      <a class="nav-pill sub" href="../preview/miniprogram.html">小程序版</a>
+      <a class="nav-pill buy" href="#download">下载</a>
+    </div>
+  </div>
+</header>

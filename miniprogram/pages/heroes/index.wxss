@@ -1,0 +1,74 @@
+.hero-row {
+  background: #ffffff;
+  border: 1rpx solid rgba(15, 23, 42, 0.08);
+  border-radius: 22rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+.hero-row.top3 {
+  border-color: rgba(183, 121, 31, 0.30);
+  background: linear-gradient(90deg, rgba(254, 243, 199, 0.36) 0%, #ffffff 38%);
+}
+.hero-left { display: flex; align-items: center; gap: 18rpx; min-width: 0; flex: 1; }
+.rank-box { width: 66rpx; text-align: center; flex-shrink: 0; }
+.rank-num { font-size: 24rpx; font-weight: 700; color: #475569; }
+.rank-num.top { color: #92400e; font-weight: 800; }
+.tier { display: inline-block; margin-top: 4rpx; padding: 2rpx 10rpx; border-radius: 10rpx; font-size: 20rpx; font-weight: 800; }
+.tier-T0 { background: #fef3c7; color: #92400e; }
+.tier-T1 { background: #dbeafe; color: #1e40af; }
+.tier-T2 { background: #e2e8f0; color: #334155; }
+.tier-T3, .tier-T4 { background: #f1f5f9; color: #475569; }
+.hero-info { min-width: 0; flex: 1; }
+.hero-name-line { display: flex; align-items: baseline; gap: 10rpx; }
+.hero-name { font-size: 29rpx; font-weight: 700; color: #0f172a; }
+.hero-roles { font-size: 22rpx; color: #475569; }
+.hero-core { font-size: 23rpx; color: #475569; margin-top: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-right { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
+.hero-stat { text-align: right; }
+.win-val { font-size: 29rpx; font-weight: 800; color: #15803d; }
+.win-val.low { color: #334155; }
+.games-val { font-size: 22rpx; color: #475569; }
+.chev { color: #94a3b8; font-size: 32rpx; }
+
+.drawer-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  align-items: flex-end;
+}
+.drawer {
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 20rpx 30rpx calc(48rpx + env(safe-area-inset-bottom));
+}
+.drawer-handle {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: #cbd5e1;
+  margin: 0 auto 20rpx;
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
+.drawer-title { font-size: 34rpx; font-weight: 800; color: #0f172a; }
+.drawer-close {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f4f7fb;
+  border: 1rpx solid rgba(15, 23, 42, 0.10);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.drawer-sec { margin-top: 24rpx; }
+.drawer-sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10rpx; }
+.sec-h4 { font-size: 26rpx; font-weight: 700; color: #334155; }
+.delta-pos { color: #15803d; font-weight: 800; font-size: 28rpx; }
+.delta-neg { color: #b91c1c; font-weight: 800; font-size: 28rpx; }

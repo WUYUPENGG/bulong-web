@@ -1,1498 +1,193 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>海斗帮手 · 纯截屏识别的海克斯大乱斗桌面助手</title>
-  <meta name="description" content="不连客户端、不读内存、不注入进程。选人补位、海克斯三选一实时评分、商店阶段出装框选与敌方阵容针对建议。" />
-  <style>
-    :root {
-      --black: #000000;
-      --dark-1: #0b0d12;
-      --dark-2: #15171d;
-      --dark-3: #1d1f26;
-      --white: #ffffff;
-      --gray-bg: #f5f5f7;
-      --gray-card: #eceef2;
-      --ink: #1d1d1f;
-      --ink-2: #424245;
-      --ink-3: #515154;
-      --dark-ink: #f5f5f7;
-      --dark-ink-2: #b8b8bf;
-      --apple-blue: #0071e3;
-      --apple-blue-hover: #0077ed;
-      --apple-blue-text: #0058b0;
-      --apple-blue-light: #5ac8fa;
-      --gold: #f5b749;
-      --good-dark: #4ade80;
-      --good-light: #15803d;
-      --line-light: rgba(0, 0, 0, 0.08);
-      --line-dark: rgba(255, 255, 255, 0.12);
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
-      --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
-    }
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海斗帮手 · 纯截屏识别的海克斯大乱斗桌面助手</title><meta name="description" content="纯截屏识别的海克斯大乱斗桌面助手，选人、三选一、商店阶段出装全程辅助"><link rel="icon" type="image/png" href="./assets/brand-icon.png"><style>:root{--black: #000000;--dark-1: #0b0d12;--dark-2: #15171d;--dark-3: #1d1f26;--white: #ffffff;--gray-bg: #f5f5f7;--ink: #1d1d1f;--ink-2: #424245;--ink-3: #515154;--dark-ink: #f5f5f7;--dark-ink-2: #b8b8bf;--apple-blue: #0071e3;--apple-blue-hover: #0077ed;--apple-blue-text: #0058b0;--apple-blue-light: #5ac8fa;--gold: #f5b749;--good-dark: #4ade80;--line-light: rgba(0, 0, 0, .08);--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;--font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;--ease-apple: cubic-bezier(.28, .11, .32, 1);--ease-snap: cubic-bezier(.22, 1, .36, 1)}*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;font-family:var(--font-sans);color:var(--ink);background:var(--black);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}a{color:inherit;text-decoration:none}img{max-width:100%;display:block}.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}.wrap{width:min(1060px,calc(100% - 40px));margin:0 auto}.global-nav{position:fixed;top:0;left:0;right:0;z-index:80;height:48px;background:#101114c7;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,.08);color:var(--dark-ink);transition:background .24s var(--ease-apple),color .24s var(--ease-apple),border-color .24s var(--ease-apple)}.global-nav.light-nav{background:#ffffffd6;color:var(--ink);border-bottom-color:var(--line-light)}.nav-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:700;letter-spacing:-.01em}.brand img{width:24px;height:24px;border-radius:6px;object-fit:cover}.nav-links{display:flex;align-items:center;gap:26px;font-size:13px;font-weight:500;opacity:.88}.nav-links a{transition:opacity .15s ease}.nav-links a:hover{opacity:1}.nav-cta-group{display:inline-flex;align-items:center;gap:10px}.nav-pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;transition:transform .12s ease,filter .18s ease}.nav-pill.sub{background:#ffffff1f;color:#fff}.global-nav.light-nav .nav-pill.sub{background:#0000000f;color:var(--ink)}.nav-pill.buy{background:var(--apple-blue);color:#fff}.nav-pill:hover{filter:brightness(1.08)}.nav-pill:active{transform:scale(.96)}.hero-section{position:relative;background:var(--black);color:var(--dark-ink);padding-top:86px;padding-bottom:64px;overflow:hidden}.hero-aura{position:absolute;top:18%;left:50%;width:min(980px,120vw);height:520px;transform:translate(-50%);background:radial-gradient(ellipse at 50% 45%,#0071e357,#38bdf81f 42%,#0000 74%);pointer-events:none;will-change:transform,opacity}.hero-header{position:relative;z-index:2;text-align:center}.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:4px 13px;border-radius:999px;background:#ffffff14;color:#d2d2d7;font-size:13px;font-weight:600;white-space:nowrap}.hero-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--apple-blue-light)}.hero-title{margin:18px auto 14px;max-width:980px;font-size:clamp(30px,4.4vw,58px);line-height:1.15;letter-spacing:-.035em;font-weight:800;color:#fff;text-wrap:balance}.hero-line-mask{display:block;overflow:hidden;padding:2px 0 4px}.hero-line-inner{display:inline-block;background:linear-gradient(180deg,#fff 32%,#b6c2d4);-webkit-background-clip:text;background-clip:text;color:transparent;will-change:transform,opacity}.hero-sub{margin:0 auto 24px;max-width:610px;font-size:clamp(15px,1.8vw,18px);line-height:1.58;color:var(--dark-ink-2);text-wrap:balance}.hero-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 20px}.hero-sec-links{display:inline-flex;align-items:center;gap:18px}.btn-apple{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 24px;border-radius:999px;background:var(--apple-blue);color:#fff;font-size:15px;font-weight:600;border:none;cursor:pointer;white-space:nowrap;transition:background .16s var(--ease-apple),transform .14s var(--ease-snap),box-shadow .2s ease}.btn-apple:hover{background:var(--apple-blue-hover);transform:translateY(-2px);box-shadow:0 12px 28px #0071e35c}.btn-apple:active{transform:scale(.97)}.btn-apple.outline-dark{background:transparent;color:#60b4ff;padding:0 6px;height:auto}.btn-apple.outline-dark:hover{background:transparent;transform:none;box-shadow:none;text-decoration:underline}.hero-foot-note{margin-top:12px;font-size:13px;color:#a1a1a6}.hero-device-wrap{position:relative;z-index:3;margin-top:32px;will-change:transform}.device-frame{position:relative;background:linear-gradient(160deg,#1c2434,#0e1118 55%,#090b10);border-radius:26px;padding:20px 24px 22px;box-shadow:0 36px 88px #000000c7,0 0 0 1px #ffffff1c inset}.device-frame:before{content:"";position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);pointer-events:none}.device-chrome{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid rgba(255,255,255,.08)}.device-title{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#e5e7eb}.device-title img{width:24px;height:24px;border-radius:6px}.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#86efac;background:#4ade801f;padding:3px 10px;border-radius:999px}.status-dot:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good-dark)}.hero-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.h-card{background:#ffffff0b;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;transition:transform .22s var(--ease-snap),background .22s ease}.h-card:hover{transform:translateY(-3px);background:#ffffff13}.h-card.best{background:linear-gradient(165deg,#f5b7492e,#1c202ceb 70%);box-shadow:0 0 0 1px #f5b7498c inset}.h-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.tag-prism{background:#c084fc3d;color:#f3e8ff}.tag-gold{background:#f5b74938;color:#fef08a}.tag-best{background:var(--gold);color:#1f1402}.tag-muted{background:#ffffff1a;color:#d2d2d7}.h-name{font-size:18px;font-weight:700;color:#fff}.h-delta{font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.02em}.h-card.best .h-delta{font-size:36px}.h-delta.pos{color:#86efac;opacity:.78}.h-card.best .h-delta.pos{color:var(--good-dark);opacity:1}.h-delta.neg{color:#f87171}.h-meta{font-size:13px;color:#c7cbd4}.hero-verdict{margin-top:16px;padding:11px 16px;border-radius:12px;background:#ffffff0a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#d2d2d7}.hero-verdict strong{color:#fde68a}.story-section{background:#06070a;color:var(--dark-ink);position:relative}.story-stage{min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:56px 0 36px}.story-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px}.story-title{margin:0;font-size:clamp(26px,3.8vw,44px);line-height:1.14;letter-spacing:-.03em;font-weight:800;color:#fff}.skip-story{font-size:13px;font-weight:600;color:#60b4ff;padding:6px 12px;border-radius:999px;background:#60b4ff1a}.skip-story:hover{background:#60b4ff2e}.seg-control{position:relative;display:inline-grid;grid-template-columns:repeat(3,auto);background:#ffffff14;padding:4px;border-radius:999px;margin-bottom:20px;max-width:100%}.seg-thumb{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--apple-blue);box-shadow:0 4px 14px #0071e36b;transition:transform .28s var(--ease-snap),width .28s var(--ease-snap);pointer-events:none}.seg-btn{position:relative;z-index:2;border:none;background:transparent;color:#c7cbd4;font-family:inherit;font-size:14px;font-weight:600;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .2s ease}.seg-btn.active{color:#fff}.story-viewport{position:relative;background:var(--dark-2);border-radius:26px;padding:26px 28px;min-height:360px;overflow:hidden;box-shadow:0 24px 60px #0000008c}.story-slide{display:none;animation:slideIn .28s var(--ease-snap)}.story-slide.active{display:grid;grid-template-columns:.92fr 1.38fr;gap:28px;align-items:center}@keyframes slideIn{0%{opacity:0;transform:translate(14px)}to{opacity:1;transform:translate(0)}}.slide-copy .step-pill{display:inline-flex;padding:3px 10px;border-radius:999px;background:#5ac8fa29;color:#7dd3fc;font-size:12px;font-weight:700;margin-bottom:12px}.slide-copy h3{margin:0 0 10px;font-size:clamp(22px,2.4vw,29px);line-height:1.2;letter-spacing:-.02em;color:#fff}.slide-copy p{margin:0 0 14px;font-size:15px;color:#c7cbd4;line-height:1.65}.slide-points{display:grid;gap:8px}.slide-point{padding:9px 12px;border-radius:10px;background:#ffffff0d;font-size:13px;color:#e2e8f0}.slide-point strong{color:#fde68a}.screen-showcase{position:relative;border-radius:18px;overflow:hidden;background:#080a0f;aspect-ratio:16 / 9;box-shadow:0 18px 44px #0009,0 0 0 1px #ffffff1f inset}.screen-showcase img{width:100%;height:100%;object-fit:cover}.screen-hud{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 14px;border-radius:12px;background:#0b101ae6;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:#f1f5f9;box-shadow:0 8px 24px #00000073,0 0 0 1px #ffffff24 inset}.screen-hud strong{color:#fde68a}.hud-pill{padding:2px 8px;border-radius:999px;background:#f5b74938;color:#fde68a;font-weight:700;white-space:nowrap}.hud-pill.blue{background:#0071e357;color:#bae6fd}.hud-pill.green{background:#15803d5c;color:#86efac}.story-progress{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.story-seg{height:3px;border-radius:999px;background:#ffffff24;transition:background .24s ease}.story-seg.done{background:var(--apple-blue)}.story-seg.active{background:linear-gradient(90deg,#0071e3,#5ac8fa)}.manifesto-section{background:var(--white);color:var(--ink);padding:104px 0}.manifesto-label{font-size:15px;font-weight:700;color:var(--apple-blue-text);margin-bottom:18px}.manifesto-text{margin:0;max-width:900px;font-size:clamp(28px,4.4vw,52px);line-height:1.28;letter-spacing:-.03em;font-weight:800}.m-clause{color:#98989d;transition:color .24s ease}.m-clause.lit{color:#1d1d1f}.m-clause.accent.lit{color:var(--apple-blue-text)}.bento-section{background:var(--gray-bg);color:var(--ink);padding:92px 0}.sec-head{margin-bottom:38px}.sec-head h2{margin:0 0 10px;font-size:clamp(28px,4vw,46px);line-height:1.12;letter-spacing:-.03em;font-weight:800}.sec-head p{margin:0;max-width:600px;font-size:17px;color:var(--ink-3)}.bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}.bento-card{border-radius:26px;padding:32px;background:var(--white);display:flex;flex-direction:column;justify-content:space-between;gap:18px;will-change:transform,opacity}.bento-card.dark{background:#0d1017;color:#fff}.bento-card.blue-grad{background:linear-gradient(145deg,#0b192e,#102b52);color:#fff}.span-7{grid-column:span 7}.span-5{grid-column:span 5}.bento-kicker{font-size:13px;font-weight:700;color:var(--apple-blue-text)}.bento-card.dark .bento-kicker,.bento-card.blue-grad .bento-kicker{color:#7dd3fc}.bento-card h3{margin:6px 0 8px;font-size:clamp(22px,2.4vw,28px);line-height:1.22;letter-spacing:-.02em;font-weight:700}.bento-card p{margin:0;font-size:15px;color:var(--ink-3);line-height:1.6}.bento-card.dark p,.bento-card.blue-grad p{color:#cbd5e1}.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:8px}.kpi-num{font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:#fff}.kpi-num.gold{color:var(--gold)}.kpi-lbl{font-size:13px;color:#b8b8bf;margin-top:4px}.aspect-pills,.stage-flow-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.aspect-pill{padding:6px 14px;border-radius:999px;background:var(--gray-bg);color:var(--ink);font-size:13px;font-weight:700}.big-stat{font-size:clamp(38px,4.4vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--ink);margin-top:6px}.stage-flow-pill{padding:6px 12px;border-radius:999px;background:#ffffff1c;color:#e2e8f0;font-size:12px;font-weight:600}.stage-flow-pill.gold{background:#f5b74933;color:#fde68a}.download-section{background:var(--white);color:var(--ink);padding:92px 0}.dl-box{background:var(--gray-bg);border-radius:28px;padding:40px;display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center}.dl-box h2{margin:0 0 10px;font-size:clamp(26px,3.2vw,36px);letter-spacing:-.03em;line-height:1.16}.dl-specs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--ink-3);margin-bottom:22px}.dl-btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}.btn-sec-light{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:999px;background:var(--white);color:var(--ink);font-size:14px;font-weight:600;transition:background .15s ease,transform .12s ease}.btn-sec-light:hover{background:#e8e8ed}.btn-sec-light:active{transform:scale(.97)}.sha-bar{background:#1d1d1f;color:#f5f5f7;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;min-width:0}.sha-bar code{white-space:nowrap;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none}.sha-bar code::-webkit-scrollbar{display:none}.sha-copy{flex-shrink:0;border:none;background:#ffffff24;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}.sha-copy:hover{background:#ffffff3d}.steps-ol{margin:0;padding:0;list-style:none;display:grid;gap:18px}.steps-ol li{display:flex;align-items:flex-start;gap:14px;font-size:15px;color:var(--ink-2)}.step-n{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--white);color:var(--apple-blue-text);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}footer{background:var(--gray-bg);color:var(--ink-3);border-top:1px solid var(--line-light);padding:36px 0 48px;font-size:13px}.foot-grid{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line-light)}.foot-links{display:flex;flex-wrap:wrap;gap:18px;font-weight:600;color:var(--ink-2)}.foot-links a:hover{color:var(--apple-blue-text)}.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:#1d1d1ff0;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:120;transition:transform .22s var(--ease-snap),opacity .22s ease}.toast.show{transform:translate(-50%);opacity:1}.m-br{display:none}.d-nowrap{white-space:nowrap}@media(max-width:920px){.span-7,.span-5{grid-column:span 12}.story-slide.active,.dl-box{grid-template-columns:1fr}}@media(max-width:720px){.m-br{display:inline}.d-nowrap{white-space:normal}.nav-links{display:none}.wrap{width:calc(100% - 28px)}.hero-section{padding-top:68px;padding-bottom:40px}.hero-eyebrow{font-size:12px;padding:4px 11px}.hero-title{font-size:31px;margin:14px auto 10px}.hero-sub{font-size:14px;margin-bottom:18px}.hero-actions{flex-direction:column;gap:10px}.btn-apple{height:42px;padding:0 24px;font-size:14px}#hero-dl-btn{width:100%;max-width:268px}.hero-device-wrap{margin-top:22px}.device-frame{padding:14px;border-radius:20px}.status-dot{display:none}.hero-cards{grid-template-columns:1fr}.h-card{padding:14px 15px}.h-delta,.h-card.best .h-delta{font-size:28px}.seg-control{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.seg-btn{font-size:12px;padding:7px 4px;text-align:center}.story-stage{min-height:auto;padding:52px 0 44px}.story-viewport{padding:18px 16px;min-height:0}.manifesto-section{padding:68px 0}.bento-section,.download-section{padding:64px 0}.bento-card{padding:24px 20px;border-radius:20px}.dl-box{padding:24px 18px;gap:24px}}@media(prefers-reduced-motion:reduce){.m-clause{color:var(--ink)!important}.m-clause.accent{color:var(--apple-blue-text)!important}.seg-thumb,.h-card,.btn-apple,.story-slide{transition:none!important;animation:none!important}}
+</style></head> <body>  <header class="global-nav" id="global-nav"> <div class="wrap nav-inner"> <a class="brand" href="#"> <img src="./assets/brand-icon.png" alt="海斗帮手"> <span>海斗帮手</span> </a> <nav class="nav-links" aria-label="主导航"> <a href="#story">实机流程</a> <a href="#manifesto">安全边界</a> <a href="#bento">核心能力</a> <a href="#download">下载与教程</a> </nav> <div class="nav-cta-group"> <a class="nav-pill sub" href="./miniprogram.html">小程序版</a> <a class="nav-pill buy" href="#download">下载</a> </div> </div> </header> <main> <section class="hero-section" id="hero"> <div class="hero-aura" id="hero-aura" aria-hidden="true"></div> <div class="wrap"> <div class="hero-header" id="hero-header"> <div class="hero-eyebrow hero-in"> <span class="dot" aria-hidden="true"></span> <span>版本 <span class="mono">16.23</span> · 840万+局 · <span class="mono">1.3.0-test.14</span></span> </div> <h1 class="hero-title"> <span class="hero-line-mask"><span class="hero-line-inner">纯截屏。</span></span> <span class="hero-line-mask"><span class="hero-line-inner">海克斯大乱斗，<br class="m-br">一眼看清最优解。</span></span> </h1> <p class="hero-sub hero-in">
+不连客户端、不读内存、不注入进程。选人自动提示补位，三选一实时评分，商店框选阶段出装与针对策略，全在无焦点浮窗瞬时呈现。
+</p> <div class="hero-actions hero-in"> <a id="hero-dl-btn" class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">
+下载 Windows 便携版
+</a> <div class="hero-sec-links"> <a class="btn-apple outline-dark" href="#story">观看实机演示 ›</a> <a class="btn-apple outline-dark" href="./miniprogram.html">小程序查数据 ›</a> </div> </div> <div class="hero-foot-note hero-in">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div> </div> <div class="hero-device-wrap" id="hero-device"> <div class="device-frame" aria-label="局内无焦点浮窗实时预览"> <div class="device-chrome"> <div class="device-title"> <img src="./assets/brand-icon.png" alt=""> <span>疾风剑豪 · 亚索（T0 · 胜率 58.6%）</span> </div> <span class="status-dot">纯截屏无焦点 · 18ms</span> </div> <div class="hero-cards"> <div class="h-card best"> <div class="h-card-top"> <span class="tag tag-prism">棱彩</span> <span class="tag tag-best">首选推荐</span> </div> <div class="h-name">弹跳蜜蜂</div> <div class="h-delta pos mono">+12.9</div> <div class="h-meta">单卡胜率 <span class="mono">71.5%</span> · 4.7万局</div> </div><div class="h-card "> <div class="h-card-top"> <span class="tag tag-gold">黄金</span> <span class="tag tag-muted">备选 #2</span> </div> <div class="h-name">鼓声暴起 低音轰鸣</div> <div class="h-delta pos mono">+8.1</div> <div class="h-meta">单卡胜率 <span class="mono">66.6%</span> · 20.7万局</div> </div><div class="h-card "> <div class="h-card-top"> <span class="tag tag-prism">棱彩</span> <span class="tag tag-muted">备选 #3</span> </div> <div class="h-name">秘术冲拳</div> <div class="h-delta pos mono">+7.2</div> <div class="h-meta">单卡胜率 <span class="mono">65.8%</span> · 17.5万局</div> </div> </div> <div class="hero-verdict"> <span>浮窗建议：首选 <strong>弹跳蜜蜂</strong>（Δ +12.9，样本 4.7万局）</span> <span class="mono">4K / 2K / 1080p 自适配</span> </div> </div> </div> </div> </section> <section class="story-section" id="story"> <div class="story-stage" id="story-stage"> <div class="wrap"> <div class="story-top"> <h2 class="story-title">从选人到成型，<br class="m-br">一步一实机镜头。</h2> <a class="skip-story" href="#manifesto">跳过动态演示 ↓</a> </div> <div class="seg-control" id="seg-control" role="tablist" aria-label="对局三阶段切换"> <div class="seg-thumb" id="seg-thumb" aria-hidden="true"></div> <button class="seg-btn active" role="tab" aria-selected="true" data-idx="0">01 选人补位</button> <button class="seg-btn" role="tab" aria-selected="false" data-idx="1">02 海克斯三选一</button> <button class="seg-btn" role="tab" aria-selected="false" data-idx="2">03 商店与针对</button> </div> <div class="story-viewport"> <!-- 镜头 1：真实选人画面 --> <div class="story-slide active" data-slide="0" role="tabpanel"> <div class="slide-copy"> <span class="step-pill">镜头 01 · 选人实机画面</span> <h3>谁最强、缺什么，<br>一眼定阵容。</h3> <p>自动识别开局选卡、预选栏与我方 5 人头像，在每个英雄旁标出胜率与 T 级；当队伍缺前排或全 AP 时直接给出高胜率补位建议。</p> <div class="slide-points"> <div class="slide-point"> <strong>开局双卡对比：</strong> 璐璐 T2（49.4%） vs 安妮 T2（49.9%） </div> <div class="slide-point"> <strong>阵容补位（规则推荐 · 非统计结论）：</strong> 缺前排优先补 塔姆（T0 · 55.1%） </div> </div> </div> <div class="screen-showcase"> <img src="./assets/screens/champ-select.webp" alt="海斗帮手选人界面实机截屏（已隐私脱敏）" loading="eager"> <div class="screen-hud"> <span><strong>海斗帮手浮窗</strong> · 选人卡自动标注胜率与 T 级</span> <span class="hud-pill green">纯截屏 · 已隐私脱敏</span> </div> </div> </div> <!-- 镜头 2：真实海克斯三选一画面 --> <div class="story-slide" data-slide="1" role="tabpanel"> <div class="slide-copy"> <span class="step-pill">镜头 02 · 海克斯三选一实机</span> <h3>翻卡即出分，<br>不再临场翻网页。</h3> <p>精准捕捉三选一与四选一标题条，结合 840 万局贝叶斯平滑胜率增量 Δ 排序，标出首选卡、单卡胜率与样本量，并联动提示出装流派。</p> <div class="slide-points"> <div class="slide-point"><strong>4K 实机同帧：</strong>巫师帽 / 巨人杀手 / 弹跳蜜蜂瞬时出分</div> <div class="slide-point"><strong>海克斯 × 出装联动：</strong>法爆流自动高亮影焰、无尽或毁坏仪式</div> </div> </div> <div class="screen-showcase"> <img src="./assets/screens/hex-offer.webp" alt="海克斯大乱斗三选一 4K 实机截屏" loading="lazy"> <div class="screen-hud"> <span><strong>三选一推荐：</strong>弹跳蜜蜂 <strong style="color:#4ade80;">首选推荐</strong> · 毫秒级无焦点叠加</span> <span class="hud-pill">840万+局统计</span> </div> </div> </div> <!-- 镜头 3：真实 4K 商店与左下 6 格锁定 --> <div class="story-slide" data-slide="2" role="tabpanel"> <div class="slide-copy"> <span class="step-pill">镜头 03 · 商店出装与敌方针对</span> <h3>关店锁死成装，<br>按 Tab 实时反制。</h3> <p>融合商店左下 6 格干净装备栏与「关店大件只进不出」锁，阵亡灰屏或主动装冷却永不回退；结合加载页与 Tab 识别，给出 800g 重伤小件与破盾建议。</p> <div class="slide-points"> <div class="slide-point"><strong>动态分类导航：</strong>→ 往右切「战士」分类找 #3 无穷饥渴（53.6%）</div> <div class="slide-point"><strong>规则推荐 · 非统计结论：</strong>先出 800g 死刑宣告，避开 40.5% 胜率炼金链锯剑</div> </div> </div> <div class="screen-showcase"> <img src="./assets/screens/shop-stage.webp" alt="海克斯大乱斗商店 4K 实机截屏与左下 6 格装备栏" loading="lazy"> <div class="screen-hud"> <span><strong>已锁成装：</strong>贪欲九头蛇 · 死亡之舞 → <strong>下一件 #3 无穷饥渴</strong></span> <span class="hud-pill blue">商店左下 6 格融合</span> </div> </div> </div> </div> <div class="story-progress" aria-hidden="true"> <div class="story-seg active" data-seg="0"></div> <div class="story-seg" data-seg="1"></div> <div class="story-seg" data-seg="2"></div> </div> </div> </div> </section> <section class="manifesto-section" id="manifesto" data-nav="light"> <div class="wrap"> <div class="manifesto-label">安全边界 · 写入仓库硬规则</div> <p class="manifesto-text" id="manifesto-text"> <span class="m-clause">不连接 LCU。</span> <span class="m-clause">不访问 2999 端口。</span> <span class="m-clause">不读游戏内存。</span> <span class="m-clause">不注入进程。</span> <span class="m-clause">不模拟键鼠。</span> <span class="m-clause">不上传队友 ID，无广告非商用。</span> <span class="m-clause accent d-nowrap">只看屏幕，只给数据。</span> </p> </div> </section> <section class="bento-section" id="bento" data-nav="light"> <div class="wrap"> <div class="sec-head"> <h2>为高分屏、HDR 与离线体验打磨。</h2> <p>统计数据、装备图标向量与出装知识库全部随包内置，离线也能毫秒响应。</p> </div> <div class="bento-grid"> <article class="bento-card dark span-7"> <div> <div class="bento-kicker">全量内置统计数据包</div> <h3>离线即满血，版本随同步刷新。</h3> <p>基于公开海克斯大乱斗统计数据与官方静态资料定期同步，20×20 归一化矩阵点乘毫秒级识别装备，不走重 OCR。</p> </div> <div class="kpi-grid"> <div> <div class="kpi-num gold mono" data-count="840" data-suffix="万+">840万+</div> <div class="kpi-lbl">统计样本局数</div> </div> <div> <div class="kpi-num mono">16.23</div> <div class="kpi-lbl">当前版本快照（#22）</div> </div> <div> <div class="kpi-num mono" data-count="173" data-suffix="">173</div> <div class="kpi-lbl">覆盖全英雄</div> </div> <div> <div class="kpi-num mono" data-count="320" data-suffix="">320</div> <div class="kpi-lbl">覆盖海克斯强化</div> </div> </div> </article> <article class="bento-card span-5"> <div> <div class="bento-kicker">多屏幕与商店拖拽对齐</div> <h3>无论什么屏，框位始终贴合。</h3> <p>统一多纵横比锚点；商店窗口拖偏时按金边动态追踪，底部装备栏支持多档 HUD 缩放自校准。</p> </div> <div class="aspect-pills mono"> <span class="aspect-pill">16:9 · 4K / 2K / 1080p</span> <span class="aspect-pill">16:10</span> <span class="aspect-pill">21:9 带鱼屏</span> <span class="aspect-pill">32:9 超宽屏</span> </div> </article> <article class="bento-card span-5"> <div> <div class="bento-kicker">Windows HDR 实机校准</div> <div class="big-stat mono">80ms</div> <h3>开 HDR 不泛白，关店瞬收。</h3> <p>针对 OLED / Mini-LED 截屏泛白单独校准顶栏与记分板门控，告别关店残影。</p> </div> </article> <article class="bento-card blue-grad span-7"> <div> <div class="bento-kicker">独立出装知识库 · 两阶段针对策略</div> <h3>开局双边对位，局中锁定优势核心。</h3> <p>加载页自动识别双方 10 人做开局阵容分析，局中按 Tab 刷新敌方发育核心与装备，显式区分统计基线与「规则推荐 · 非统计结论」。</p> </div> <div class="stage-flow-pills"> <span class="stage-flow-pill">阶段一 · 加载页双边对位</span> <span class="stage-flow-pill">阶段二 · Tab 锁定优势核心</span> <span class="stage-flow-pill gold">800g 重伤小件优先</span> <span class="stage-flow-pill gold">2500g 巨蛇破盾</span> </div> </article> </div> </div> </section> <section class="download-section" id="download" data-nav="light"> <div class="wrap"> <div class="dl-box"> <div> <h2>海斗帮手 便携版 <span class="mono" style="white-space:nowrap;font-size:0.78em;color:var(--apple-blue-text);">1.3.0-test.14</span></h2> <div class="dl-specs"> <span>Windows 10/11 64 位</span> <span>免安装解压即用（约 128 MB）</span> <span>官方资料 <span class="mono">2026-11-30</span></span> </div> <div class="dl-btns"> <a class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub Release 下载</a> <a class="btn-sec-light" href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈（Issues）</a> </div> <div class="sha-bar"> <code class="mono" id="sha-cmd">Get-FileHash .\AramHex-Portable-1.3.0-test.14.zip -Algorithm SHA256</code> <button class="sha-copy" type="button" id="copy-sha">复制</button> </div> </div> <ol class="steps-ol"> <li><span class="step-n">1</span><span>下载便携 zip 并解压至任意目录，双击主程序在系统托盘常驻运行。</span></li> <li><span class="step-n">2</span><span>游戏画面设为「无边框」模式，选人与海克斯三选一时自动叠加评分。</span></li> <li><span class="step-n">3</span><span>按 <strong>P</strong> 开商店框选下一件推荐与分类指引，按 <strong>Tab</strong> 同步敌方针对提示。</span></li> </ol> </div> </div> </section> </main> <footer data-nav="light"> <div class="wrap"> <div class="foot-grid"> <div><strong>数据来源署名：</strong><span>海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0</span></div> <div class="foot-links"> <a href="./miniprogram.html">小程序版预览</a> <a href="./index.html">双端总览</a> <a href="https://github.com/WUYUPENGG/aramhex" target="_blank" rel="noopener">GitHub 仓库</a> <a href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈</a> </div> </div> <div>统计数据的 CC BY-NC 4.0 许可不覆盖英雄头像、装备图标等游戏美术资源，其版权属于 Riot Games / 腾讯；本站点与小程序仅展示非商用统计数据与规则知识。</div> </div> </footer>  <div class="toast" id="toast" role="status" aria-live="polite"></div> <script src="./vendor/gsap.min.js"></script> <script src="./vendor/ScrollTrigger.min.js"></script> <script src="./vendor/lenis.min.js"></script> <script>
+      (function () {
+        // 1) 三阶段物理滑动胶囊
+        const segThumb = document.getElementById("seg-thumb");
+        const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
+        const slides = Array.from(document.querySelectorAll(".story-slide"));
+        const storySegs = Array.from(document.querySelectorAll(".story-seg"));
+        let activeSlide = 0;
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: auto; }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      color: var(--ink);
-      background: var(--black);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-    a { color: inherit; text-decoration: none; }
-    img { max-width: 100%; display: block; }
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .wrap { width: min(1060px, calc(100% - 40px)); margin: 0 auto; }
-
-    /* Apple 48px 极简毛玻璃顶栏 */
-    .global-nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 80;
-      height: 48px;
-      background: rgba(16, 17, 20, 0.78);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--dark-ink);
-      transition: background 240ms var(--ease-apple), color 240ms var(--ease-apple), border-color 240ms var(--ease-apple);
-    }
-    .global-nav.light-nav {
-      background: rgba(255, 255, 255, 0.82);
-      color: var(--ink);
-      border-bottom-color: var(--line-light);
-    }
-    .nav-inner {
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .brand img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 26px;
-      font-size: 13px;
-      font-weight: 500;
-      opacity: 0.86;
-    }
-    .nav-links a { transition: opacity 150ms ease; }
-    .nav-links a:hover { opacity: 1; }
-    .nav-cta-group { display: inline-flex; align-items: center; gap: 10px; }
-    .nav-pill {
-      display: inline-flex;
-      align-items: center;
-      height: 28px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: transform 120ms ease, background 180ms ease;
-    }
-    .nav-pill.sub {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
-    .global-nav.light-nav .nav-pill.sub {
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--ink);
-    }
-    .nav-pill.buy {
-      background: var(--apple-blue);
-      color: #ffffff;
-    }
-    .nav-pill:hover { filter: brightness(1.08); }
-    .nav-pill:active { transform: scale(0.96); }
-
-    /* ========= Chapter 1: Apple Pro Dark Hero + 首屏景深 ========= */
-    .hero-section {
-      position: relative;
-      background: var(--black);
-      color: var(--dark-ink);
-      padding-top: 86px;
-      padding-bottom: 64px;
-      overflow: hidden;
-    }
-    .hero-aura {
-      position: absolute;
-      top: 18%;
-      left: 50%;
-      width: min(980px, 120vw);
-      height: 520px;
-      transform: translateX(-50%);
-      background: radial-gradient(ellipse at 50% 45%, rgba(0, 113, 227, 0.34) 0%, rgba(56, 189, 248, 0.12) 42%, rgba(0, 0, 0, 0) 74%);
-      pointer-events: none;
-      will-change: transform, opacity;
-    }
-    .hero-header {
-      position: relative;
-      z-index: 2;
-      text-align: center;
-      will-change: transform, opacity;
-    }
-    .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #d2d2d7;
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .hero-eyebrow .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--apple-blue-light);
-    }
-    .hero-title {
-      margin: 18px auto 14px;
-      max-width: 980px;
-      font-size: clamp(30px, 4.4vw, 58px);
-      line-height: 1.15;
-      letter-spacing: -0.035em;
-      font-weight: 800;
-      color: #ffffff;
-      text-wrap: balance;
-    }
-    .hero-line-mask {
-      display: block;
-      overflow: hidden;
-      padding: 2px 0 4px;
-    }
-    .hero-line-inner {
-      display: inline-block;
-      background: linear-gradient(180deg, #ffffff 32%, #b6c2d4 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      will-change: transform, opacity;
-    }
-    .hero-sub {
-      margin: 0 auto 26px;
-      max-width: 610px;
-      font-size: clamp(15px, 1.8vw, 19px);
-      line-height: 1.55;
-      color: var(--dark-ink-2);
-      font-weight: 400;
-      text-wrap: balance;
-    }
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 14px 20px;
-    }
-    .btn-apple {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 46px;
-      padding: 0 24px;
-      border-radius: 999px;
-      background: var(--apple-blue);
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 160ms var(--ease-apple), transform 140ms var(--ease-snap), box-shadow 200ms ease;
-    }
-    .btn-apple:hover {
-      background: var(--apple-blue-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(0, 113, 227, 0.36);
-    }
-    .btn-apple:active { transform: scale(0.97); }
-    .btn-apple.outline-dark {
-      background: transparent;
-      color: #60b4ff;
-      padding: 0 8px;
-      height: auto;
-    }
-    .btn-apple.outline-dark:hover {
-      background: transparent;
-      transform: none;
-      box-shadow: none;
-      text-decoration: underline;
-    }
-    .hero-foot-note {
-      margin-top: 12px;
-      font-size: 13px;
-      color: #a1a1a6;
-    }
-
-    /* 首屏主视觉：钛金属边框桌面悬浮画幅 */
-    .hero-device-wrap {
-      position: relative;
-      z-index: 3;
-      margin-top: 34px;
-      will-change: transform;
-    }
-    .device-frame {
-      position: relative;
-      background: linear-gradient(160deg, #1c2434 0%, #0e1118 55%, #090b10 100%);
-      border-radius: 26px;
-      padding: 20px 24px 22px;
-      box-shadow:
-        0 36px 88px rgba(0, 0, 0, 0.78),
-        0 0 0 1px rgba(255, 255, 255, 0.11) inset;
-    }
-    .device-frame::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 12%;
-      right: 12%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-      pointer-events: none;
-    }
-    .device-chrome {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 16px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .device-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #e5e7eb;
-    }
-    .device-title img { width: 24px; height: 24px; border-radius: 6px; }
-    .status-dot {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #86efac;
-      background: rgba(74, 222, 128, 0.12);
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-    .status-dot::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--good-dark);
-    }
-    .hero-cards {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .h-card {
-      background: rgba(255, 255, 255, 0.045);
-      border-radius: 18px;
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: transform 220ms var(--ease-snap), background 220ms ease;
-    }
-    .h-card:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.075); }
-    .h-card.best {
-      background: linear-gradient(165deg, rgba(245, 183, 73, 0.18) 0%, rgba(28, 32, 44, 0.92) 70%);
-      box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.55) inset;
-    }
-    .h-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .tag-prism { background: rgba(192, 132, 252, 0.24); color: #f3e8ff; }
-    .tag-gold { background: rgba(245, 183, 73, 0.22); color: #fef08a; }
-    .tag-best { background: var(--gold); color: #1f1402; }
-    .tag-muted { background: rgba(255, 255, 255, 0.10); color: #d2d2d7; }
-    .h-name { font-size: 18px; font-weight: 700; color: #ffffff; }
-    .h-delta { font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
-    .h-card.best .h-delta { font-size: 36px; }
-    .h-delta.pos { color: #86efac; opacity: 0.78; }
-    .h-card.best .h-delta.pos { color: var(--good-dark); opacity: 1; }
-    .h-delta.neg { color: #f87171; }
-    .h-meta { font-size: 13px; color: #c7cbd4; }
-    .hero-verdict {
-      margin-top: 16px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 13px;
-      color: #d2d2d7;
-    }
-    .hero-verdict strong { color: #fde68a; }
-
-    /* ========= Chapter 2: 一镜到底 · 三阶段固定舞台 ========= */
-    .story-section {
-      background: #06070a;
-      color: var(--dark-ink);
-      position: relative;
-    }
-    .story-stage {
-      min-height: 92vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 56px 0 36px;
-    }
-    .story-top {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .story-title {
-      margin: 0;
-      font-size: clamp(26px, 3.8vw, 44px);
-      line-height: 1.14;
-      letter-spacing: -0.03em;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .skip-story {
-      font-size: 13px;
-      font-weight: 600;
-      color: #60b4ff;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(96, 180, 255, 0.10);
-    }
-    .skip-story:hover { background: rgba(96, 180, 255, 0.18); }
-
-    /* 带真实滑动胶囊指示块的 Apple 分段控制器 */
-    .seg-control {
-      position: relative;
-      display: inline-grid;
-      grid-template-columns: repeat(3, auto);
-      background: rgba(255, 255, 255, 0.08);
-      padding: 4px;
-      border-radius: 999px;
-      margin-bottom: 24px;
-      max-width: 100%;
-    }
-    .seg-thumb {
-      position: absolute;
-      top: 4px;
-      bottom: 4px;
-      left: 4px;
-      border-radius: 999px;
-      background: var(--apple-blue);
-      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.42);
-      transition: transform 280ms var(--ease-snap), width 280ms var(--ease-snap);
-      pointer-events: none;
-    }
-    .seg-btn {
-      position: relative;
-      z-index: 2;
-      border: none;
-      background: transparent;
-      color: #c7cbd4;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      padding: 8px 18px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: color 200ms ease;
-    }
-    .seg-btn.active { color: #ffffff; }
-
-    .story-viewport {
-      position: relative;
-      background: var(--dark-2);
-      border-radius: 26px;
-      padding: 28px 30px;
-      min-height: 330px;
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-    .story-slide {
-      display: none;
-      animation: slideIn 280ms var(--ease-snap);
-    }
-    .story-slide.active { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: center; }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateX(14px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    .slide-copy .step-pill {
-      display: inline-flex;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(90, 200, 250, 0.16);
-      color: #7dd3fc;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .slide-copy h3 {
-      margin: 0 0 10px;
-      font-size: clamp(22px, 2.5vw, 30px);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-    }
-    .slide-copy p {
-      margin: 0;
-      font-size: 15px;
-      color: #c7cbd4;
-      line-height: 1.65;
-    }
-    .slide-visual {
-      background: #0d1119;
-      border-radius: 18px;
-      padding: 20px;
-    }
-    .roster-group-lbl {
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .roster-row {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .bench-row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .roster-chip.pick-tank {
-      background: rgba(245, 183, 73, 0.14);
-      box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.50) inset;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      text-align: left;
-    }
-    .roster-chip {
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 10px 8px;
-      text-align: center;
-    }
-    .roster-chip .rk { font-size: 11px; color: #fde68a; font-weight: 700; }
-    .roster-chip .nm { font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 2px; }
-    .roster-chip .wr { font-size: 11px; color: var(--good-dark); margin-top: 2px; }
-
-    .nav-banner {
-      display: inline-flex;
-      align-items: center;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: rgba(0, 113, 227, 0.24);
-      color: #bae6fd;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 14px;
-    }
-    .item-trio {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .it-box {
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .it-box.owned { background: rgba(21, 128, 61, 0.22); }
-    .it-box.next { background: rgba(245, 183, 73, 0.18); box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.55) inset; }
-    .it-box .k { font-size: 11px; color: #d2d2d7; }
-    .it-box .v { font-size: 14px; font-weight: 700; color: #ffffff; margin-top: 3px; }
-    .it-box .s { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
-    .rule-callout {
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(245, 183, 73, 0.12);
-      color: #f3f4f6;
-      font-size: 13px;
-    }
-    .rule-callout strong { color: #fde68a; }
-
-    .story-progress {
-      margin-top: 16px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .story-seg {
-      height: 3px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      transition: background 240ms ease;
-    }
-    .story-seg.done { background: var(--apple-blue); }
-    .story-seg.active { background: linear-gradient(90deg, #0071e3, #5ac8fa); }
-
-    /* ========= Chapter 3: Apple 纯白宣言逐句亮起 ========= */
-    .manifesto-section {
-      background: var(--white);
-      color: var(--ink);
-      padding: 110px 0;
-    }
-    .manifesto-label {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--apple-blue-text);
-      margin-bottom: 18px;
-    }
-    .manifesto-text {
-      margin: 0;
-      max-width: 900px;
-      font-size: clamp(28px, 4.4vw, 52px);
-      line-height: 1.28;
-      letter-spacing: -0.03em;
-      font-weight: 800;
-    }
-    .m-clause {
-      color: #98989d;
-      transition: color 240ms ease;
-    }
-    .m-clause.lit { color: #1d1d1f; }
-    .m-clause.accent.lit { color: var(--apple-blue-text); }
-
-    /* ========= Chapter 4: Apple Bento 能力矩阵 + 滚动滚数 ========= */
-    .bento-section {
-      background: var(--gray-bg);
-      color: var(--ink);
-      padding: 96px 0;
-    }
-    .sec-head {
-      margin-bottom: 40px;
-    }
-    .sec-head h2 {
-      margin: 0 0 10px;
-      font-size: clamp(28px, 4vw, 46px);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-      font-weight: 800;
-    }
-    .sec-head p {
-      margin: 0;
-      max-width: 600px;
-      font-size: 17px;
-      color: var(--ink-3);
-    }
-    .bento-grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .bento-card {
-      border-radius: 26px;
-      padding: 32px;
-      background: var(--white);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      will-change: transform, opacity;
-    }
-    .bento-card.dark {
-      background: #0d1017;
-      color: #ffffff;
-    }
-    .bento-card.blue-grad {
-      background: linear-gradient(145deg, #0b192e 0%, #102b52 100%);
-      color: #ffffff;
-    }
-    .span-7 { grid-column: span 7; }
-    .span-5 { grid-column: span 5; }
-    .span-6 { grid-column: span 6; }
-    .bento-kicker {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--apple-blue-text);
-    }
-    .bento-card.dark .bento-kicker,
-    .bento-card.blue-grad .bento-kicker { color: #7dd3fc; }
-    .bento-card h3 {
-      margin: 6px 0 8px;
-      font-size: clamp(22px, 2.4vw, 28px);
-      line-height: 1.22;
-      letter-spacing: -0.02em;
-      font-weight: 700;
-    }
-    .bento-card p {
-      margin: 0;
-      font-size: 15px;
-      color: var(--ink-3);
-      line-height: 1.6;
-    }
-    .bento-card.dark p,
-    .bento-card.blue-grad p { color: #cbd5e1; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px 24px;
-      margin-top: 8px;
-    }
-    .kpi-num {
-      font-size: clamp(28px, 3.2vw, 40px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.05;
-      color: #ffffff;
-    }
-    .kpi-num.gold { color: var(--gold); }
-    .kpi-lbl { font-size: 13px; color: #b8b8bf; margin-top: 4px; }
-    .aspect-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .aspect-pill {
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--gray-bg);
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    /* ========= Chapter 5: 下载与三步上手 ========= */
-    .download-section {
-      background: var(--white);
-      color: var(--ink);
-      padding: 96px 0;
-    }
-    .dl-box {
-      background: var(--gray-bg);
-      border-radius: 28px;
-      padding: 40px;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 40px;
-      align-items: center;
-    }
-    .dl-box h2 {
-      margin: 0 0 10px;
-      font-size: clamp(26px, 3.2vw, 36px);
-      letter-spacing: -0.03em;
-      line-height: 1.16;
-    }
-    .dl-specs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 18px;
-      font-size: 14px;
-      color: var(--ink-3);
-      margin-bottom: 22px;
-    }
-    .dl-btns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .btn-sec-light {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 46px;
-      padding: 0 20px;
-      border-radius: 999px;
-      background: var(--white);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      transition: background 150ms ease, transform 120ms ease;
-    }
-    .btn-sec-light:hover { background: #e8e8ed; }
-    .btn-sec-light:active { transform: scale(0.97); }
-    .sha-bar {
-      background: #1d1d1f;
-      color: #f5f5f7;
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 12px;
-      min-width: 0;
-    }
-    .sha-bar code {
-      white-space: nowrap;
-      overflow-x: auto;
-      min-width: 0;
-      flex: 1;
-      scrollbar-width: none;
-    }
-    .sha-bar code::-webkit-scrollbar { display: none; }
-    .big-stat {
-      font-size: clamp(38px, 4.4vw, 54px);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      color: var(--ink);
-      margin-top: 6px;
-    }
-    .stage-flow-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .stage-flow-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.11);
-      color: #e2e8f0;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .stage-flow-pill.gold {
-      background: rgba(245, 183, 73, 0.20);
-      color: #fde68a;
-    }
-    .sha-copy {
-      flex-shrink: 0;
-      border: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .sha-copy:hover { background: rgba(255, 255, 255, 0.24); }
-    .steps-ol {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 18px;
-    }
-    .steps-ol li {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      font-size: 15px;
-      color: var(--ink-2);
-    }
-    .step-n {
-      flex-shrink: 0;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--white);
-      color: var(--apple-blue-text);
-      font-size: 13px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Apple 风格紧凑脚注区 */
-    footer {
-      background: var(--gray-bg);
-      color: var(--ink-3);
-      border-top: 1px solid var(--line-light);
-      padding: 36px 0 48px;
-      font-size: 13px;
-    }
-    .foot-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--line-light);
-    }
-    .foot-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      font-weight: 600;
-      color: var(--ink-2);
-    }
-    .foot-links a:hover { color: var(--apple-blue-text); }
-
-    /* 复制反馈轻提示 */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translate(-50%, 16px);
-      opacity: 0;
-      pointer-events: none;
-      background: rgba(29, 29, 31, 0.94);
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 120;
-      transition: transform 220ms var(--ease-snap), opacity 220ms ease;
-    }
-    .toast.show { transform: translate(-50%, 0); opacity: 1; }
-
-    .hero-sec-links {
-      display: inline-flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .m-br { display: none; }
-    .d-nowrap { white-space: nowrap; }
-    @media (max-width: 920px) {
-      .span-7, .span-5, .span-6 { grid-column: span 12; }
-      .story-slide.active, .dl-box { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 720px) {
-      .m-br { display: inline; }
-      .d-nowrap { white-space: normal; }
-      .nav-links { display: none; }
-      .wrap { width: calc(100% - 28px); }
-      .hero-section { padding-top: 68px; padding-bottom: 40px; }
-      .hero-eyebrow { font-size: 12px; padding: 4px 11px; }
-      .hero-title { font-size: 31px; margin: 14px auto 10px; }
-      .hero-sub { font-size: 14px; margin-bottom: 18px; }
-      .hero-actions { flex-direction: column; gap: 10px; }
-      .btn-apple { height: 42px; padding: 0 24px; font-size: 14px; }
-      #hero-dl-btn { width: 100%; max-width: 268px; }
-      .hero-device-wrap { margin-top: 22px; }
-      .device-frame { padding: 14px; border-radius: 20px; }
-      .status-dot { display: none; }
-      .hero-cards, .item-trio { grid-template-columns: 1fr; }
-      .h-card { padding: 14px 15px; }
-      .h-delta { font-size: 26px; }
-      .roster-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .seg-control { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-      .seg-btn { font-size: 12px; padding: 7px 4px; text-align: center; }
-      .story-stage { min-height: auto; padding: 56px 0 48px; }
-      .story-viewport { padding: 18px 16px; min-height: 0; }
-      .manifesto-section { padding: 68px 0; }
-      .bento-section, .download-section { padding: 64px 0; }
-      .bento-card { padding: 24px 20px; border-radius: 20px; }
-      .dl-box { padding: 24px 18px; gap: 24px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .m-clause { color: var(--ink) !important; }
-      .m-clause.accent { color: var(--apple-blue-text) !important; }
-      .seg-thumb, .h-card, .btn-apple, .story-slide { transition: none !important; animation: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <header class="global-nav" id="global-nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="#">
-        <img src="../site/public/assets/brand-icon.png" alt="海斗帮手" />
-        <span>海斗帮手</span>
-      </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="#story">全流程演示</a>
-        <a href="#manifesto">安全边界</a>
-        <a href="#bento">核心能力</a>
-        <a href="#download">下载与教程</a>
-      </nav>
-      <div class="nav-cta-group">
-        <a class="nav-pill sub" href="./miniprogram.html">小程序版</a>
-        <a class="nav-pill buy" href="#download">下载</a>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <!-- Chapter 1: Apple Pro Dark Hero + 首屏景深 -->
-    <section class="hero-section" id="hero">
-      <div class="hero-aura" id="hero-aura" aria-hidden="true"></div>
-      <div class="wrap">
-        <div class="hero-header" id="hero-header">
-          <div class="hero-eyebrow hero-in">
-            <span class="dot" aria-hidden="true"></span>
-            <span id="hero-meta">版本 <span class="mono">16.23</span> · 840万+局 · <span class="mono">1.3.0-test.14</span></span>
-          </div>
-          <h1 class="hero-title">
-            <span class="hero-line-mask"><span class="hero-line-inner">纯截屏。</span></span>
-            <span class="hero-line-mask"><span class="hero-line-inner">海克斯大乱斗，<br class="m-br" />一眼看清最优解。</span></span>
-          </h1>
-          <p class="hero-sub hero-in">
-            不连客户端、不读内存、不注入进程。选人自动提示补位，三选一实时评分，商店框选阶段出装与针对策略，全在无焦点浮窗瞬时呈现。
-          </p>
-          <div class="hero-actions hero-in">
-            <a id="hero-dl-btn" class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">
-              下载 Windows 便携版
-            </a>
-            <div class="hero-sec-links">
-              <a class="btn-apple outline-dark" href="#story">观看流程演示 ›</a>
-              <a class="btn-apple outline-dark" href="./miniprogram.html">小程序查数据 ›</a>
-            </div>
-          </div>
-          <div class="hero-foot-note hero-in">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div>
-        </div>
-
-        <div class="hero-device-wrap" id="hero-device">
-          <div class="device-frame" aria-label="局内无焦点浮窗实时预览">
-            <div class="device-chrome">
-              <div class="device-title">
-                <img src="../site/public/assets/brand-icon.png" alt="" />
-                <span id="hero-demo-name">疾风剑豪 · 亚索（T0 · 胜率 58.6%）</span>
-              </div>
-              <span class="status-dot">纯截屏无焦点 · 18ms</span>
-            </div>
-            <div class="hero-cards" id="hero-aug-cards"></div>
-            <div class="hero-verdict" id="hero-verdict">
-              <span>浮窗建议：自动标注高样本正增量海克斯，不抢游戏焦点</span>
-              <span class="mono">4K / 2K / 1080p 自适配</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Chapter 2: 一镜到底 · 局内三阶段滚动叙事 -->
-    <section class="story-section" id="story">
-      <div class="story-stage" id="story-stage">
-        <div class="wrap">
-          <div class="story-top">
-            <h2 class="story-title">从选人到成型，<br class="m-br" />一步一镜头。</h2>
-            <a class="skip-story" href="#manifesto">跳过动态演示 ↓</a>
-          </div>
-
-          <div class="seg-control" id="seg-control" role="tablist" aria-label="对局三阶段切换">
-            <div class="seg-thumb" id="seg-thumb" aria-hidden="true"></div>
-            <button class="seg-btn active" role="tab" aria-selected="true" data-idx="0">01 选人补位</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-idx="1">02 海克斯三选一</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-idx="2">03 商店与针对</button>
-          </div>
-
-          <div class="story-viewport">
-            <!-- 镜头 1：选人 -->
-            <div class="story-slide active" data-slide="0" role="tabpanel">
-              <div class="slide-copy">
-                <span class="step-pill">镜头 01 · 选人阶段</span>
-                <h3>谁最强、缺什么，一眼定阵容。</h3>
-                <p>自动识别预选栏与我方 5 人头像，在每个英雄上方标出真实胜率与 T0–T4 评级；当队伍偏纯法伤或缺少前排时，直接高亮预选栏高胜率补位。</p>
-              </div>
-              <div class="slide-visual">
-                <div class="roster-group-lbl">
-                  <span>我方当前 5 人</span>
-                  <span style="color:#fde68a;">4 法师 · 缺纯前排</span>
-                </div>
-                <div class="roster-row" id="story-roster"></div>
-                <div class="roster-group-lbl">
-                  <span>预选栏推荐补位（规则推荐 · 非统计结论）</span>
-                  <span style="color:#86efac;">补前排高胜率</span>
-                </div>
-                <div class="bench-row" id="story-bench"></div>
-              </div>
-            </div>
-
-            <!-- 镜头 2：三选一 -->
-            <div class="story-slide" data-slide="1" role="tabpanel">
-              <div class="slide-copy">
-                <span class="step-pill">镜头 02 · 海克斯三选一</span>
-                <h3>翻卡即出分，不再临场翻网页。</h3>
-                <p>精准捕捉三选一与四选一标题条，结合 840 万局贝叶斯平滑胜率增量 Δ 排序，标出首选卡、单卡胜率与样本量，并联动提示适配出装流派。</p>
-              </div>
-              <div class="slide-visual">
-                <div class="item-trio" id="story-augs"></div>
-                <div class="rule-callout">
-                  <strong>海克斯 × 出装联动：</strong>拿到「珠光护手 / 易损」等法爆流海克斯，后续商店自动高亮影焰、无尽或毁坏仪式。
-                </div>
-              </div>
-            </div>
-
-            <!-- 镜头 3：商店与敌方针对 -->
-            <div class="story-slide" data-slide="2" role="tabpanel">
-              <div class="slide-copy">
-                <span class="step-pill">镜头 03 · 商店出装与敌方针对</span>
-                <h3>关店锁死成装，<br />按 Tab 实时反制。</h3>
-                <p>融合商店左下 6 格干净装备栏与「关店大件只进不出」锁，阵亡灰屏或主动装冷却永不回退；结合加载页与 Tab 识别，遇高回复优先提示 800g 重伤小件，避开低胜率陷阱大件。</p>
-              </div>
-              <div class="slide-visual">
-                <div class="nav-banner">→ 往右切「战士」分类找 #3 无穷饥渴</div>
-                <div class="item-trio">
-                  <div class="it-box owned">
-                    <div class="k">第 1 件 · 已锁定</div>
-                    <div class="v">贪欲九头蛇</div>
-                    <div class="s mono">3300g</div>
-                  </div>
-                  <div class="it-box owned">
-                    <div class="k">第 2 件 · 已锁定</div>
-                    <div class="v">死亡之舞</div>
-                    <div class="s mono">3300g · 53.0%</div>
-                  </div>
-                  <div class="it-box next">
-                    <div class="k">第 3 件 · 推荐</div>
-                    <div class="v">无穷饥渴</div>
-                    <div class="s mono">3100g · 53.6%</div>
-                  </div>
-                </div>
-                <div class="rule-callout">
-                  <strong>规则推荐 · 非统计结论：</strong>敌方双回复威胁，先补 <strong>800g 死刑宣告</strong> 卡节奏，避免过早裸合 40.5% 胜率的炼金链锯剑。
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="story-progress" aria-hidden="true">
-            <div class="story-seg active" data-seg="0"></div>
-            <div class="story-seg" data-seg="1"></div>
-            <div class="story-seg" data-seg="2"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Chapter 3: Apple 亮白宣言逐句亮起（安全红线） -->
-    <section class="manifesto-section" id="manifesto" data-nav="light">
-      <div class="wrap">
-        <div class="manifesto-label">安全边界 · 写入仓库硬规则</div>
-        <p class="manifesto-text" id="manifesto-text">
-          <span class="m-clause">不连接 LCU。</span>
-          <span class="m-clause">不访问 2999 端口。</span>
-          <span class="m-clause">不读游戏内存。</span>
-          <span class="m-clause">不注入进程。</span>
-          <span class="m-clause">不模拟键鼠。</span>
-          <span class="m-clause">不上传队友 ID，无广告非商用。</span>
-          <span class="m-clause accent d-nowrap">只看屏幕，只给数据。</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- Chapter 4: Apple Bento 能力矩阵 + 滚动滚数 -->
-    <section class="bento-section" id="bento" data-nav="light">
-      <div class="wrap">
-        <div class="sec-head">
-          <h2>为高分屏、HDR 与离线体验打磨。</h2>
-          <p>统计数据、装备图标向量与出装知识库全部随包内置，离线也能毫秒响应。</p>
-        </div>
-
-        <div class="bento-grid">
-          <article class="bento-card dark span-7">
-            <div>
-              <div class="bento-kicker">全量内置统计数据包</div>
-              <h3>离线即满血，版本随同步刷新。</h3>
-              <p>基于公开海克斯大乱斗统计数据与官方静态资料定期同步，20×20 归一化矩阵点乘毫秒级识别装备，不走重 OCR。</p>
-            </div>
-            <div class="kpi-grid">
-              <div>
-                <div class="kpi-num gold mono" data-count="840" data-suffix="万+">840万+</div>
-                <div class="kpi-lbl">统计样本局数</div>
-              </div>
-              <div>
-                <div class="kpi-num mono" id="kpi-patch">16.23</div>
-                <div class="kpi-lbl">当前版本快照（#22）</div>
-              </div>
-              <div>
-                <div class="kpi-num mono" data-count="173" data-suffix="">173</div>
-                <div class="kpi-lbl">覆盖全英雄</div>
-              </div>
-              <div>
-                <div class="kpi-num mono" data-count="320" data-suffix="">320</div>
-                <div class="kpi-lbl">覆盖海克斯强化</div>
-              </div>
-            </div>
-          </article>
-
-          <article class="bento-card span-5">
-            <div>
-              <div class="bento-kicker">多屏幕与商店拖拽对齐</div>
-              <h3>无论什么屏，框位始终贴合。</h3>
-              <p>统一多纵横比锚点；商店窗口拖偏时按金边动态追踪，底部装备栏支持多档 HUD 缩放自校准。</p>
-            </div>
-            <div class="aspect-pills mono">
-              <span class="aspect-pill">16:9 · 4K / 2K / 1080p</span>
-              <span class="aspect-pill">16:10</span>
-              <span class="aspect-pill">21:9 带鱼屏</span>
-              <span class="aspect-pill">32:9 超宽屏</span>
-            </div>
-          </article>
-
-          <article class="bento-card span-5">
-            <div>
-              <div class="bento-kicker">Windows HDR 实机校准</div>
-              <div class="big-stat mono">80ms</div>
-              <h3>开 HDR 不泛白，关店瞬收。</h3>
-              <p>针对 OLED / Mini-LED 截屏泛白单独校准顶栏与记分板门控，告别关店残影。</p>
-            </div>
-          </article>
-
-          <article class="bento-card blue-grad span-7">
-            <div>
-              <div class="bento-kicker">独立出装知识库 · 两阶段针对策略</div>
-              <h3>开局双边对位，局中锁定优势核心。</h3>
-              <p>加载页自动识别双方 10 人做开局阵容分析，局中按 Tab 刷新敌方发育核心与装备，显式区分统计基线与「规则推荐 · 非统计结论」。</p>
-            </div>
-            <div class="stage-flow-pills">
-              <span class="stage-flow-pill">阶段一 · 加载页双边对位</span>
-              <span class="stage-flow-pill">阶段二 · Tab 锁定优势核心</span>
-              <span class="stage-flow-pill gold">800g 重伤小件优先</span>
-              <span class="stage-flow-pill gold">2500g 巨蛇破盾</span>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Chapter 5: 下载与三步上手 -->
-    <section class="download-section" id="download" data-nav="light">
-      <div class="wrap">
-        <div class="dl-box">
-          <div>
-            <h2>海斗帮手 便携版 <span class="mono" id="dl-ver" style="white-space:nowrap;font-size:0.78em;color:var(--apple-blue-text);">1.3.0-test.14</span></h2>
-            <div class="dl-specs">
-              <span>Windows 10/11 64 位</span>
-              <span>免安装解压即用（约 128 MB）</span>
-              <span>官方资料 <span class="mono" id="dl-snap">2026-11-30</span></span>
-            </div>
-            <div class="dl-btns">
-              <a id="dl-btn" class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub Release 下载</a>
-              <a class="btn-sec-light" href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈（Issues）</a>
-            </div>
-            <div class="sha-bar">
-              <code class="mono" id="sha-cmd">Get-FileHash .\AramHex-Portable-1.3.0-test.14.zip -Algorithm SHA256</code>
-              <button class="sha-copy" type="button" id="copy-sha">复制</button>
-            </div>
-          </div>
-          <ol class="steps-ol">
-            <li><span class="step-n">1</span><span>下载便携 zip 并解压至任意目录，双击主程序在系统托盘常驻运行。</span></li>
-            <li><span class="step-n">2</span><span>游戏画面设为「无边框」模式，选人与海克斯三选一时自动叠加评分。</span></li>
-            <li><span class="step-n">3</span><span>按 <strong>P</strong> 开商店框选下一件推荐与分类指引，按 <strong>Tab</strong> 同步敌方针对提示。</span></li>
-          </ol>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer data-nav="light">
-    <div class="wrap">
-      <div class="foot-grid">
-        <div><strong>数据来源署名：</strong><span id="foot-attr">海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0</span></div>
-        <div class="foot-links">
-          <a href="./miniprogram.html">小程序版预览</a>
-          <a href="./index.html">双端总览</a>
-          <a href="https://github.com/WUYUPENGG/aramhex" target="_blank" rel="noopener">GitHub 仓库</a>
-          <a href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈</a>
-        </div>
-      </div>
-      <div id="foot-art">
-        统计数据的 CC BY-NC 4.0 许可不覆盖英雄头像、装备图标等游戏美术资源，其版权属于 Riot Games / 腾讯；本站点与小程序仅展示非商用统计数据与规则知识。
-      </div>
-    </div>
-  </footer>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="../shared/data/catalog.js"></script>
-  <script src="./vendor/gsap.min.js"></script>
-  <script src="./vendor/ScrollTrigger.min.js"></script>
-  <script>
-    (function () {
-      function fmtGames(n) {
-        const num = Number(n || 0);
-        if (num >= 10000) return `${(num / 10000).toFixed(1).replace(/\.0$/, "")}万局`;
-        return `${num.toLocaleString()}局`;
-      }
-
-      // 1) 注入真实 16.23 共享数据
-      const cat = window.ARAMHEX_CATALOG;
-      if (cat && cat.meta) {
-        const m = cat.meta;
-        const wan = Math.floor((m.total_matches || 8400000) / 10000);
-        document.getElementById("hero-meta").innerHTML =
-          `版本 <span class="mono">${m.patch}</span> · ${wan}万+局 · <span class="mono">${m.release_version}</span>`;
-        document.getElementById("kpi-patch").textContent = m.patch;
-        document.getElementById("dl-ver").textContent = m.release_version;
-        document.getElementById("dl-snap").textContent = m.static_generated || "2026-11-30";
-        document.getElementById("hero-dl-btn").href = m.release_url;
-        document.getElementById("dl-btn").href = m.release_url;
-        document.getElementById("foot-attr").textContent = m.data_attribution;
-        document.getElementById("foot-art").textContent = m.art_copyright_notice;
-
-        const rarMap = { prismatic: ["棱彩", "tag-prism"], gold: ["黄金", "tag-gold"], silver: ["白银", "tag-muted"] };
-        const topHero = (cat.heroes || []).find(h => (h.top_augments || []).length >= 3);
-        if (topHero) {
-          document.getElementById("hero-demo-name").textContent =
-            `${topHero.nick ? topHero.nick + " · " : ""}${topHero.name}（${topHero.grade} · 胜率 ${(topHero.win * 100).toFixed(1)}%）`;
-          const augs = topHero.top_augments.slice(0, 3);
-          document.getElementById("hero-aug-cards").innerHTML = augs.map((a, idx) => {
-            const [rText, rCls] = rarMap[a.rarity] || ["黄金", "tag-gold"];
-            return `
-              <div class="h-card ${idx === 0 ? "best" : ""}">
-                <div class="h-card-top">
-                  <span class="tag ${rCls}">${rText}</span>
-                  ${idx === 0 ? '<span class="tag tag-best">首选推荐</span>' : `<span class="tag tag-muted">备选 #${idx + 1}</span>`}
-                </div>
-                <div class="h-name">${a.name}</div>
-                <div class="h-delta ${a.delta >= 0 ? "pos" : "neg"} mono">${a.delta >= 0 ? "+" : ""}${a.delta.toFixed(1)}</div>
-                <div class="h-meta">单卡胜率 <span class="mono">${(a.win * 100).toFixed(1)}%</span> · ${fmtGames(a.games)}</div>
-              </div>`;
-          }).join("");
-          document.getElementById("hero-verdict").innerHTML =
-            `<span>浮窗建议：首选 <strong>${augs[0].name}</strong>（Δ ${augs[0].delta >= 0 ? "+" : ""}${augs[0].delta.toFixed(1)}，样本 ${fmtGames(augs[0].games)}）</span><span class="mono">4K / 2K / 1080p 自适配</span>`;
-
-          document.getElementById("story-augs").innerHTML = augs.map((a, idx) => `
-            <div class="it-box ${idx === 0 ? "next" : ""}">
-              <div class="k">${(rarMap[a.rarity] || ["黄金"])[0]} · ${idx === 0 ? "首选推荐" : "备选"}</div>
-              <div class="v">${a.name}</div>
-              <div class="s mono" style="color:${a.delta >= 0 ? "var(--good-dark)" : "#f87171"};font-weight:700;">Δ ${a.delta >= 0 ? "+" : ""}${a.delta.toFixed(1)} · ${(a.win * 100).toFixed(1)}%</div>
-            </div>`).join("");
-        }
-
-        // 镜头 01：用真实 16.23 高法伤缺前排阵容 + 预选栏高胜率纯前排，逻辑完全自洽
-        const heroesById = new Map((cat.heroes || []).map(h => [String(h.id), h]));
-        const apTeam = ["4", "103", "99", "63", "222"].map(id => heroesById.get(id)).filter(Boolean);
-        document.getElementById("story-roster").innerHTML = apTeam.map(h => `
-          <div class="roster-chip">
-            <div class="rk">${h.grade}</div>
-            <div class="nm">${h.name}</div>
-            <div class="wr mono">${(h.win * 100).toFixed(1)}%</div>
-          </div>`).join("");
-        const benchTanks = ["223", "516"].map(id => heroesById.get(id)).filter(Boolean);
-        document.getElementById("story-bench").innerHTML = benchTanks.map(h => `
-          <div class="roster-chip pick-tank">
-            <div>
-              <div class="rk">推荐补前排 · ${h.grade}</div>
-              <div class="nm">${h.name}</div>
-            </div>
-            <div class="wr mono" style="font-size:13px;font-weight:700;">${(h.win * 100).toFixed(1)}%</div>
-          </div>`).join("");
-      }
-
-      // 2) 带物理滑动胶囊的三阶段控制器
-      const segControl = document.getElementById("seg-control");
-      const segThumb = document.getElementById("seg-thumb");
-      const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
-      const slides = Array.from(document.querySelectorAll(".story-slide"));
-      const storySegs = Array.from(document.querySelectorAll(".story-seg"));
-      let activeSlide = 0;
-
-      function positionThumb(idx, instant) {
-        const btn = segBtns[idx];
-        if (!btn) return;
-        const left = btn.offsetLeft - 4;
-        const width = btn.offsetWidth;
-        if (instant) {
-          segThumb.style.transition = "none";
-          segThumb.style.width = `${width}px`;
-          segThumb.style.transform = `translateX(${left}px)`;
-          segThumb.offsetHeight;
-          segThumb.style.transition = "";
-        } else {
-          segThumb.style.width = `${width}px`;
-          segThumb.style.transform = `translateX(${left}px)`;
-        }
-      }
-
-      function setStorySlide(idx) {
-        if (idx === activeSlide && slides[idx].classList.contains("active")) return;
-        activeSlide = idx;
-        segBtns.forEach((b, i) => {
-          b.classList.toggle("active", i === idx);
-          b.setAttribute("aria-selected", String(i === idx));
-        });
-        slides.forEach((s, i) => s.classList.toggle("active", i === idx));
-        positionThumb(idx, false);
-        storySegs.forEach((seg, i) => {
-          seg.classList.toggle("done", i < idx);
-          seg.classList.toggle("active", i === idx);
-        });
-      }
-
-      segBtns.forEach((btn, idx) => {
-        btn.addEventListener("click", () => setStorySlide(idx));
-      });
-      positionThumb(0, true);
-      window.addEventListener("resize", () => positionThumb(activeSlide, true));
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => positionThumb(activeSlide, true));
-      }
-
-      // 3) 复制 SHA-256 命令并给具体结果气泡反馈
-      const toast = document.getElementById("toast");
-      let toastTimer = null;
-      function showToast(msg) {
-        toast.textContent = msg;
-        toast.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
-      }
-      document.getElementById("copy-sha").addEventListener("click", async () => {
-        const cmd = document.getElementById("sha-cmd").textContent.trim();
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(cmd);
+        function positionThumb(idx, instant) {
+          const btn = segBtns[idx];
+          if (!btn || !segThumb) return;
+          const left = btn.offsetLeft - 4;
+          const width = btn.offsetWidth;
+          if (instant) {
+            segThumb.style.transition = "none";
+            segThumb.style.width = `${width}px`;
+            segThumb.style.transform = `translateX(${left}px)`;
+            segThumb.offsetHeight;
+            segThumb.style.transition = "";
+          } else {
+            segThumb.style.width = `${width}px`;
+            segThumb.style.transform = `translateX(${left}px)`;
           }
-          showToast("已复制：Get-FileHash SHA256 校验命令");
-        } catch {
-          showToast("复制受限，请手动选中命令复制");
         }
-      });
 
-      // 4) GSAP ScrollTrigger 滚动叙事 + 顶栏随亮/暗章节精准切换（带减少动态效果分流）
-      if (window.gsap && window.ScrollTrigger) {
-        gsap.registerPlugin(ScrollTrigger);
-        const nav = document.getElementById("global-nav");
-        const mm = gsap.matchMedia();
-
-        mm.add("(prefers-reduced-motion: no-preference)", () => {
-          // 首次进入出场动画（主角大标题先到，其余 50ms 依次跟上）
-          const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-          heroTl
-            .from(".hero-line-inner", { yPercent: 105, opacity: 0, duration: 0.56, stagger: 0.08 })
-            .from(".hero-in", { y: 14, opacity: 0, duration: 0.42, stagger: 0.05 }, "-=0.32")
-            .from("#hero-device", { y: 24, scale: 0.96, opacity: 0, duration: 0.58 }, "-=0.28");
-
-          // 首屏景深（滑动驱动：仅大标题图形层做慢速视差，前景浮窗推近放大，正文与按钮保持完整可读）
-          gsap.timeline({
-            scrollTrigger: {
-              trigger: "#hero",
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.6,
-            },
-          })
-            .to(".hero-title", { y: -32, scale: 0.96, ease: "none" }, 0)
-            .to("#hero-device", { scale: 1.05, y: -26, ease: "none" }, 0)
-            .to("#hero-aura", { scale: 1.24, opacity: 0.72, ease: "none" }, 0);
-
-          // 桌面端固定舞台一镜到底（三镜头随滚动切换，往回滚精确倒放）
-          if (window.innerWidth > 720) {
-            ScrollTrigger.create({
-              trigger: "#story-stage",
-              start: "top top",
-              end: "+=1400",
-              pin: true,
-              scrub: 0.4,
-              onUpdate: (self) => {
-                const p = self.progress;
-                const targetIdx = p < 0.34 ? 0 : p < 0.68 ? 1 : 2;
-                setStorySlide(targetIdx);
-              },
-            });
-          }
-
-          // Apple 纯白宣言逐句亮起（滑动驱动）
-          const clauses = Array.from(document.querySelectorAll(".m-clause"));
-          ScrollTrigger.create({
-            trigger: "#manifesto",
-            start: "top 72%",
-            end: "bottom 56%",
-            scrub: 0.3,
-            onUpdate: (self) => {
-              const litCount = Math.ceil(self.progress * clauses.length);
-              clauses.forEach((el, i) => el.classList.toggle("lit", i < litCount));
-            },
+        function setStorySlide(idx) {
+          if (idx === activeSlide && slides[idx] && slides[idx].classList.contains("active")) return;
+          activeSlide = idx;
+          segBtns.forEach((b, i) => {
+            b.classList.toggle("active", i === idx);
+            b.setAttribute("aria-selected", String(i === idx));
           });
-
-          // Bento 卡片按阅读顺序一次入场（once: true，往回滚不重播）
-          gsap.from(".bento-card", {
-            y: 30,
-            opacity: 0,
-            duration: 0.62,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".bento-grid",
-              start: "top 80%",
-              once: true,
-            },
+          slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+          positionThumb(idx, false);
+          storySegs.forEach((seg, i) => {
+            seg.classList.toggle("done", i < idx);
+            seg.classList.toggle("active", i === idx);
           });
+        }
 
-          // 核心指标数字滚到目标值（once: true）
-          document.querySelectorAll("[data-count]").forEach(el => {
-            const target = Number(el.dataset.count || 0);
-            const suffix = el.dataset.suffix || "";
-            const obj = { val: Math.max(1, Math.floor(target * 0.62)) };
-            ScrollTrigger.create({
-              trigger: el,
-              start: "top 85%",
-              once: true,
-              onEnter: () => {
-                gsap.to(obj, {
-                  val: target,
-                  duration: 0.85,
-                  ease: "power2.out",
-                  onUpdate: () => { el.textContent = `${Math.round(obj.val)}${suffix}`; },
+        segBtns.forEach((btn, idx) => btn.addEventListener("click", () => setStorySlide(idx)));
+        positionThumb(0, true);
+        window.addEventListener("resize", () => positionThumb(activeSlide, true));
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => positionThumb(activeSlide, true));
+        }
+
+        // 2) 复制 SHA-256 校验命令与结果 Toast
+        const toast = document.getElementById("toast");
+        let toastTimer = null;
+        function showToast(msg) {
+          if (!toast) return;
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+        }
+        const copyBtn = document.getElementById("copy-sha");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            const cmd = (document.getElementById("sha-cmd")?.textContent || "").trim();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(cmd);
+              }
+              showToast("已复制：Get-FileHash SHA256 校验命令");
+            } catch {
+              showToast("复制受限，请手动选中命令复制");
+            }
+          });
+        }
+
+        // 3) Lenis 平滑滚轮惯性 + GSAP ScrollTrigger 协同（支持减少动态效果分流）
+        if (window.gsap && window.ScrollTrigger) {
+          gsap.registerPlugin(ScrollTrigger);
+          const nav = document.getElementById("global-nav");
+          const mm = gsap.matchMedia();
+
+          mm.add("(prefers-reduced-motion: no-preference)", () => {
+            let lenis = null;
+            if (window.Lenis) {
+              lenis = new Lenis({ duration: 1.05, smoothWheel: true, touchMultiplier: 1.5 });
+              lenis.on("scroll", ScrollTrigger.update);
+              gsap.ticker.add((time) => lenis.raf(time * 1000));
+              gsap.ticker.lagSmoothing(0);
+              document.querySelectorAll("a[href^='#']").forEach((anchor) => {
+                anchor.addEventListener("click", (e) => {
+                  const id = anchor.getAttribute("href");
+                  if (!id || id === "#") return;
+                  const target = document.querySelector(id);
+                  if (target) {
+                    e.preventDefault();
+                    lenis.scrollTo(target, { offset: -48 });
+                  }
                 });
+              });
+            }
+
+            const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+            heroTl
+              .from(".hero-line-inner", { yPercent: 105, opacity: 0, duration: 0.56, stagger: 0.08 })
+              .from(".hero-in", { y: 14, opacity: 0, duration: 0.42, stagger: 0.05 }, "-=0.32")
+              .from("#hero-device", { y: 24, scale: 0.96, opacity: 0, duration: 0.58 }, "-=0.28");
+
+            gsap.timeline({
+              scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 0.6 },
+            })
+              .to(".hero-title", { y: -32, scale: 0.96, ease: "none" }, 0)
+              .to("#hero-device", { scale: 1.05, y: -26, ease: "none" }, 0)
+              .to("#hero-aura", { scale: 1.24, opacity: 0.72, ease: "none" }, 0);
+
+            if (window.innerWidth > 720) {
+              ScrollTrigger.create({
+                trigger: "#story-stage",
+                start: "top top",
+                end: "+=1400",
+                pin: true,
+                scrub: 0.4,
+                onUpdate: (self) => {
+                  const p = self.progress;
+                  setStorySlide(p < 0.34 ? 0 : p < 0.68 ? 1 : 2);
+                },
+              });
+            }
+
+            const clauses = Array.from(document.querySelectorAll(".m-clause"));
+            ScrollTrigger.create({
+              trigger: "#manifesto",
+              start: "top 72%",
+              end: "bottom 56%",
+              scrub: 0.3,
+              onUpdate: (self) => {
+                const litCount = Math.ceil(self.progress * clauses.length);
+                clauses.forEach((el, i) => el.classList.toggle("lit", i < litCount));
               },
             });
+
+            gsap.from(".bento-card", {
+              y: 30,
+              opacity: 0,
+              duration: 0.62,
+              stagger: 0.08,
+              ease: "power3.out",
+              scrollTrigger: { trigger: ".bento-grid", start: "top 80%", once: true },
+            });
+
+            document.querySelectorAll("[data-count]").forEach((el) => {
+              const target = Number(el.dataset.count || 0);
+              const suffix = el.dataset.suffix || "";
+              const obj = { val: Math.max(1, Math.floor(target * 0.62)) };
+              ScrollTrigger.create({
+                trigger: el,
+                start: "top 85%",
+                once: true,
+                onEnter: () => {
+                  gsap.to(obj, {
+                    val: target,
+                    duration: 0.85,
+                    ease: "power2.out",
+                    onUpdate: () => { el.textContent = `${Math.round(obj.val)}${suffix}`; },
+                  });
+                },
+              });
+            });
+
+            return () => {
+              if (lenis) lenis.destroy();
+            };
           });
-        });
 
-        mm.add("(prefers-reduced-motion: reduce)", () => {
-          document.querySelectorAll(".m-clause").forEach(el => el.classList.add("lit"));
-        });
+          mm.add("(prefers-reduced-motion: reduce)", () => {
+            document.querySelectorAll(".m-clause").forEach((el) => el.classList.add("lit"));
+          });
 
-        // 顶栏亮暗切换必须在 pin 布局创建后注册，确保暗色舞台全程保持深色顶栏、进入纯白宣言才切浅色
-        ScrollTrigger.create({
-          trigger: "#manifesto",
-          start: "top 52px",
-          end: "max",
-          onEnter: () => nav.classList.add("light-nav"),
-          onLeaveBack: () => nav.classList.remove("light-nav"),
-        });
-        ScrollTrigger.refresh();
-      }
-    })();
-  </script>
-</body>
-</html>
+          if (nav) {
+            ScrollTrigger.create({
+              trigger: "#manifesto",
+              start: "top 52px",
+              end: "max",
+              onEnter: () => nav.classList.add("light-nav"),
+              onLeaveBack: () => nav.classList.remove("light-nav"),
+            });
+          }
+          ScrollTrigger.refresh();
+        }
+      })();
+    </script> </body> </html>

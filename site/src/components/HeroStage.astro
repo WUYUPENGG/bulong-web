@@ -1,0 +1,99 @@
+---
+interface AugmentRow {
+  id: string;
+  name: string;
+  rarity: string;
+  win: number;
+  delta: number;
+  games: number;
+}
+interface HeroRow {
+  name: string;
+  nick: string;
+  grade: string;
+  win: number | null;
+  top_augments: AugmentRow[];
+}
+interface Props {
+  patch: string;
+  totalMatches: number;
+  releaseVersion: string;
+  releaseUrl: string;
+  topHero: HeroRow;
+}
+
+const { patch, totalMatches, releaseVersion, releaseUrl, topHero } = Astro.props;
+const wan = Math.floor((totalMatches || 8400000) / 10000);
+const augs = (topHero?.top_augments || []).slice(0, 3);
+const rarMap: Record<string, [string, string]> = {
+  prismatic: ["棱彩", "tag-prism"],
+  gold: ["黄金", "tag-gold"],
+  silver: ["白银", "tag-muted"],
+};
+function fmtGames(n: number) {
+  return n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, "")}万局` : `${n.toLocaleString()}局`;
+}
+---
+
+<section class="hero-section" id="hero">
+  <div class="hero-aura" id="hero-aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-header" id="hero-header">
+      <div class="hero-eyebrow hero-in">
+        <span class="dot" aria-hidden="true"></span>
+        <span>版本 <span class="mono">{patch}</span> · {wan}万+局 · <span class="mono">{releaseVersion}</span></span>
+      </div>
+      <h1 class="hero-title">
+        <span class="hero-line-mask"><span class="hero-line-inner">纯截屏。</span></span>
+        <span class="hero-line-mask"><span class="hero-line-inner">海克斯大乱斗，<br class="m-br" />一眼看清最优解。</span></span>
+      </h1>
+      <p class="hero-sub hero-in">
+        不连客户端、不读内存、不注入进程。选人自动提示补位，三选一实时评分，商店框选阶段出装与针对策略，全在无焦点浮窗瞬时呈现。
+      </p>
+      <div class="hero-actions hero-in">
+        <a id="hero-dl-btn" class="btn-apple" href={releaseUrl} target="_blank" rel="noopener">
+          下载 Windows 便携版
+        </a>
+        <div class="hero-sec-links">
+          <a class="btn-apple outline-dark" href="#story">观看实机演示 ›</a>
+          <a class="btn-apple outline-dark" href="../preview/miniprogram.html">小程序查数据 ›</a>
+        </div>
+      </div>
+      <div class="hero-foot-note hero-in">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div>
+    </div>
+
+    <div class="hero-device-wrap" id="hero-device">
+      <div class="device-frame" aria-label="局内无焦点浮窗实时预览">
+        <div class="device-chrome">
+          <div class="device-title">
+            <img src="./assets/brand-icon.png" alt="" />
+            <span>{topHero.nick ? `${topHero.nick} · ` : ""}{topHero.name}（{topHero.grade} · 胜率 {((topHero.win ?? 0) * 100).toFixed(1)}%）</span>
+          </div>
+          <span class="status-dot">纯截屏无焦点 · 18ms</span>
+        </div>
+        <div class="hero-cards">
+          {augs.map((a, idx) => {
+            const [rText, rCls] = rarMap[a.rarity] ?? ["黄金", "tag-gold"];
+            return (
+              <div class={`h-card ${idx === 0 ? "best" : ""}`}>
+                <div class="h-card-top">
+                  <span class={`tag ${rCls}`}>{rText}</span>
+                  {idx === 0 ? <span class="tag tag-best">首选推荐</span> : <span class="tag tag-muted">备选 #{idx + 1}</span>}
+                </div>
+                <div class="h-name">{a.name}</div>
+                <div class={`h-delta ${a.delta >= 0 ? "pos" : "neg"} mono`}>{a.delta >= 0 ? "+" : ""}{a.delta.toFixed(1)}</div>
+                <div class="h-meta">单卡胜率 <span class="mono">{(a.win * 100).toFixed(1)}%</span> · {fmtGames(a.games)}</div>
+              </div>
+            );
+          })}
+        </div>
+        {augs[0] && (
+          <div class="hero-verdict">
+            <span>浮窗建议：首选 <strong>{augs[0].name}</strong>（Δ {augs[0].delta >= 0 ? "+" : ""}{augs[0].delta.toFixed(1)}，样本 {fmtGames(augs[0].games)}）</span>
+            <span class="mono">4K / 2K / 1080p 自适配</span>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

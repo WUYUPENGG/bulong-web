@@ -1,0 +1,85 @@
+---
+interface Props {
+  patch: string;
+  datasetSeq: number;
+  totalMatches: number;
+  heroCount: number;
+  augmentCount: number;
+}
+const { patch, datasetSeq, totalMatches, heroCount, augmentCount } = Astro.props;
+const wan = Math.floor((totalMatches || 8400000) / 10000);
+---
+
+<section class="bento-section" id="bento" data-nav="light">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>为高分屏、HDR 与离线体验打磨。</h2>
+      <p>统计数据、装备图标向量与出装知识库全部随包内置，离线也能毫秒响应。</p>
+    </div>
+
+    <div class="bento-grid">
+      <article class="bento-card dark span-7">
+        <div>
+          <div class="bento-kicker">全量内置统计数据包</div>
+          <h3>离线即满血，版本随同步刷新。</h3>
+          <p>基于公开海克斯大乱斗统计数据与官方静态资料定期同步，20×20 归一化矩阵点乘毫秒级识别装备，不走重 OCR。</p>
+        </div>
+        <div class="kpi-grid">
+          <div>
+            <div class="kpi-num gold mono" data-count={wan} data-suffix="万+">{wan}万+</div>
+            <div class="kpi-lbl">统计样本局数</div>
+          </div>
+          <div>
+            <div class="kpi-num mono">{patch}</div>
+            <div class="kpi-lbl">当前版本快照（#{datasetSeq}）</div>
+          </div>
+          <div>
+            <div class="kpi-num mono" data-count={heroCount} data-suffix="">{heroCount}</div>
+            <div class="kpi-lbl">覆盖全英雄</div>
+          </div>
+          <div>
+            <div class="kpi-num mono" data-count={augmentCount} data-suffix="">{augmentCount}</div>
+            <div class="kpi-lbl">覆盖海克斯强化</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card span-5">
+        <div>
+          <div class="bento-kicker">多屏幕与商店拖拽对齐</div>
+          <h3>无论什么屏，框位始终贴合。</h3>
+          <p>统一多纵横比锚点；商店窗口拖偏时按金边动态追踪，底部装备栏支持多档 HUD 缩放自校准。</p>
+        </div>
+        <div class="aspect-pills mono">
+          <span class="aspect-pill">16:9 · 4K / 2K / 1080p</span>
+          <span class="aspect-pill">16:10</span>
+          <span class="aspect-pill">21:9 带鱼屏</span>
+          <span class="aspect-pill">32:9 超宽屏</span>
+        </div>
+      </article>
+
+      <article class="bento-card span-5">
+        <div>
+          <div class="bento-kicker">Windows HDR 实机校准</div>
+          <div class="big-stat mono">80ms</div>
+          <h3>开 HDR 不泛白，关店瞬收。</h3>
+          <p>针对 OLED / Mini-LED 截屏泛白单独校准顶栏与记分板门控，告别关店残影。</p>
+        </div>
+      </article>
+
+      <article class="bento-card blue-grad span-7">
+        <div>
+          <div class="bento-kicker">独立出装知识库 · 两阶段针对策略</div>
+          <h3>开局双边对位，局中锁定优势核心。</h3>
+          <p>加载页自动识别双方 10 人做开局阵容分析，局中按 Tab 刷新敌方发育核心与装备，显式区分统计基线与「规则推荐 · 非统计结论」。</p>
+        </div>
+        <div class="stage-flow-pills">
+          <span class="stage-flow-pill">阶段一 · 加载页双边对位</span>
+          <span class="stage-flow-pill">阶段二 · Tab 锁定优势核心</span>
+          <span class="stage-flow-pill gold">800g 重伤小件优先</span>
+          <span class="stage-flow-pill gold">2500g 巨蛇破盾</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

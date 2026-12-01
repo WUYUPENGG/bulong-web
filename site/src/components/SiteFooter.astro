@@ -1,0 +1,24 @@
+---
+interface Props {
+  dataAttribution: string;
+  artCopyrightNotice: string;
+  repoUrl: string;
+  issuesUrl: string;
+}
+const { dataAttribution, artCopyrightNotice, repoUrl, issuesUrl } = Astro.props;
+---
+
+<footer data-nav="light">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><strong>数据来源署名：</strong><span>{dataAttribution}</span></div>
+      <div class="foot-links">
+        <a href="../preview/miniprogram.html">小程序版预览</a>
+        <a href="../preview/index.html">双端总览</a>
+        <a href={repoUrl} target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href={issuesUrl} target="_blank" rel="noopener">问题反馈</a>
+      </div>
+    </div>
+    <div>{artCopyrightNotice}</div>
+  </div>
+</footer>
