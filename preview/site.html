@@ -4,63 +4,74 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>海斗帮手 · 纯截屏识别的海克斯大乱斗桌面助手</title>
-  <meta name="description" content="不连客户端、不读内存、不注入进程。支持选人补位、海克斯三选一实时评分、商店阶段出装框选与敌方阵容针对建议。" />
+  <meta name="description" content="不连客户端、不读内存、不注入进程。选人补位、海克斯三选一实时评分、商店阶段出装框选与敌方阵容针对建议。" />
   <style>
     :root {
-      --bg: #f4f7fb;
-      --surface: #ffffff;
-      --surface-soft: #e9eff7;
-      --stage-bg: #0b1220;
-      --stage-surface: #121d30;
-      --stage-border: rgba(148, 179, 224, 0.20);
-      --text: #0f172a;
-      --text-2: #334155;
-      --text-3: #475569;
-      --accent: #185ec4;
-      --accent-hover: #134ca1;
-      --accent-text: #1450a8;
-      --accent-soft: rgba(24, 94, 196, 0.10);
-      --gold: #b7791f;
-      --gold-bright: #f5b749;
-      --good: #15803d;
-      --good-bright: #4ade80;
-      --line: rgba(15, 23, 42, 0.10);
-      --radius: 16px;
-      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --black: #000000;
+      --dark-1: #0b0d12;
+      --dark-2: #15171d;
+      --dark-3: #1d1f26;
+      --white: #ffffff;
+      --gray-bg: #f5f5f7;
+      --gray-card: #eceef2;
+      --ink: #1d1d1f;
+      --ink-2: #424245;
+      --ink-3: #515154;
+      --dark-ink: #f5f5f7;
+      --dark-ink-2: #b8b8bf;
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --apple-blue-text: #0058b0;
+      --apple-blue-light: #5ac8fa;
+      --gold: #f5b749;
+      --good-dark: #4ade80;
+      --good-light: #15803d;
+      --line-light: rgba(0, 0, 0, 0.08);
+      --line-dark: rgba(255, 255, 255, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
+      --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: auto; }
     body {
       margin: 0;
       font-family: var(--font-sans);
-      color: var(--text);
-      background: var(--bg);
-      line-height: 1.65;
+      color: var(--ink);
+      background: var(--black);
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; display: block; }
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { width: min(1060px, calc(100% - 40px)); margin: 0 auto; }
 
-    .wrap {
-      width: min(1120px, calc(100% - 36px));
-      margin: 0 auto;
-    }
-
-    /* 极简单行顶栏 */
-    .topbar {
-      position: sticky;
+    /* Apple 48px 极简毛玻璃顶栏 */
+    .global-nav {
+      position: fixed;
       top: 0;
-      z-index: 40;
-      background: rgba(244, 247, 251, 0.90);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
+      left: 0;
+      right: 0;
+      z-index: 80;
+      height: 48px;
+      background: rgba(16, 17, 20, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--dark-ink);
+      transition: background 240ms var(--ease-apple), color 240ms var(--ease-apple), border-color 240ms var(--ease-apple);
     }
-    .topbar-inner {
-      height: 62px;
+    .global-nav.light-nav {
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      border-bottom-color: var(--line-light);
+    }
+    .nav-inner {
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -69,99 +80,133 @@
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 17px;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 700;
       letter-spacing: -0.01em;
     }
-    .brand img {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      object-fit: cover;
-    }
-    .nav {
+    .brand img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
+    .nav-links {
       display: flex;
       align-items: center;
-      gap: 24px;
-      font-size: 14px;
-      color: var(--text-2);
+      gap: 26px;
+      font-size: 13px;
       font-weight: 500;
+      opacity: 0.86;
     }
-    .nav a:hover { color: var(--text); }
-    .btn-ghost {
+    .nav-links a { transition: opacity 150ms ease; }
+    .nav-links a:hover { opacity: 1; }
+    .nav-cta-group { display: inline-flex; align-items: center; gap: 10px; }
+    .nav-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 14px;
+      height: 28px;
+      padding: 0 12px;
       border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--text);
       white-space: nowrap;
-      transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+      transition: transform 120ms ease, background 180ms ease;
     }
-    .btn-ghost:hover {
-      background: var(--surface-soft);
-      border-color: rgba(15, 23, 42, 0.22);
+    .nav-pill.sub {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
     }
-    .btn-ghost:active { transform: scale(0.98); }
+    .global-nav.light-nav .nav-pill.sub {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--ink);
+    }
+    .nav-pill.buy {
+      background: var(--apple-blue);
+      color: #ffffff;
+    }
+    .nav-pill:hover { filter: brightness(1.08); }
+    .nav-pill:active { transform: scale(0.96); }
 
-    /* 通栏上下堆叠首屏 */
-    .hero {
-      padding: 46px 0 52px;
-      text-align: center;
+    /* ========= Chapter 1: Apple Pro Dark Hero + 首屏景深 ========= */
+    .hero-section {
+      position: relative;
+      background: var(--black);
+      color: var(--dark-ink);
+      padding-top: 86px;
+      padding-bottom: 64px;
+      overflow: hidden;
     }
-    .meta-pill {
+    .hero-aura {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      width: min(980px, 120vw);
+      height: 520px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 45%, rgba(0, 113, 227, 0.34) 0%, rgba(56, 189, 248, 0.12) 42%, rgba(0, 0, 0, 0) 74%);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .hero-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      will-change: transform, opacity;
+    }
+    .hero-eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 14px;
+      padding: 4px 13px;
       border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.08);
+      color: #d2d2d7;
       font-size: 13px;
-      color: var(--text-2);
-      font-weight: 500;
+      font-weight: 600;
       white-space: nowrap;
-      max-width: 100%;
     }
-    .meta-pill .dot {
-      width: 7px;
-      height: 7px;
+    .hero-eyebrow .dot {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: var(--accent);
-      flex-shrink: 0;
+      background: var(--apple-blue-light);
     }
-    .hero h1 {
-      margin: 16px auto 12px;
-      max-width: 820px;
-      font-size: clamp(27px, 4.4vw, 50px);
-      line-height: 1.18;
-      letter-spacing: -0.03em;
+    .hero-title {
+      margin: 18px auto 14px;
+      max-width: 980px;
+      font-size: clamp(30px, 4.4vw, 58px);
+      line-height: 1.15;
+      letter-spacing: -0.035em;
       font-weight: 800;
-      color: var(--text);
+      color: #ffffff;
       text-wrap: balance;
+    }
+    .hero-line-mask {
+      display: block;
+      overflow: hidden;
+      padding: 2px 0 4px;
+    }
+    .hero-line-inner {
+      display: inline-block;
+      background: linear-gradient(180deg, #ffffff 32%, #b6c2d4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      will-change: transform, opacity;
     }
     .hero-sub {
-      margin: 0 auto 24px;
-      max-width: 620px;
-      font-size: 16px;
-      color: var(--text-2);
-      line-height: 1.65;
+      margin: 0 auto 26px;
+      max-width: 610px;
+      font-size: clamp(15px, 1.8vw, 19px);
+      line-height: 1.55;
+      color: var(--dark-ink-2);
+      font-weight: 400;
       text-wrap: balance;
     }
-    .hero-cta {
+    .hero-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 12px 16px;
+      gap: 14px 20px;
     }
-    .btn-primary {
+    .btn-apple {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -169,169 +214,128 @@
       height: 46px;
       padding: 0 24px;
       border-radius: 999px;
-      background: var(--accent);
+      background: var(--apple-blue);
       color: #ffffff;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
       border: none;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 10px 24px rgba(24, 94, 196, 0.24);
-      transition: background 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+      transition: background 160ms var(--ease-apple), transform 140ms var(--ease-snap), box-shadow 200ms ease;
     }
-    .btn-primary:hover {
-      background: var(--accent-hover);
-      box-shadow: 0 12px 28px rgba(24, 94, 196, 0.30);
+    .btn-apple:hover {
+      background: var(--apple-blue-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(0, 113, 227, 0.36);
     }
-    .btn-primary:active { transform: scale(0.98); }
-    .hero-links {
-      display: inline-flex;
-      align-items: center;
-      gap: 16px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--accent-text);
+    .btn-apple:active { transform: scale(0.97); }
+    .btn-apple.outline-dark {
+      background: transparent;
+      color: #60b4ff;
+      padding: 0 8px;
+      height: auto;
     }
-    .hero-links a:hover { text-decoration: underline; }
-    .hero-note {
-      margin-top: 10px;
+    .btn-apple.outline-dark:hover {
+      background: transparent;
+      transform: none;
+      box-shadow: none;
+      text-decoration: underline;
+    }
+    .hero-foot-note {
+      margin-top: 12px;
       font-size: 13px;
-      color: var(--text-3);
+      color: #a1a1a6;
     }
 
-    /* 首屏核心视觉：深海蓝无焦点浮窗实战画幅 */
-    .stage-shell {
-      margin-top: 28px;
-      background: radial-gradient(120% 100% at 50% 0%, #15243d 0%, #0b1220 62%);
-      color: #e6edf7;
-      border-radius: 20px;
-      border: none;
-      box-shadow: 0 24px 56px rgba(11, 18, 32, 0.22);
-      overflow: hidden;
-      text-align: left;
+    /* 首屏主视觉：钛金属边框桌面悬浮画幅 */
+    .hero-device-wrap {
+      position: relative;
+      z-index: 3;
+      margin-top: 34px;
+      will-change: transform;
     }
-    .stage-bar {
+    .device-frame {
+      position: relative;
+      background: linear-gradient(160deg, #1c2434 0%, #0e1118 55%, #090b10 100%);
+      border-radius: 26px;
+      padding: 20px 24px 22px;
+      box-shadow:
+        0 36px 88px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.11) inset;
+    }
+    .device-frame::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+      pointer-events: none;
+    }
+    .device-chrome {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px 14px;
-      padding: 13px 20px;
-      background: rgba(255, 255, 255, 0.03);
-      border-bottom: 1px solid var(--stage-border);
+      gap: 10px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .stage-id {
+    .device-title {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       font-size: 13px;
-      color: #dbeafe;
       font-weight: 600;
+      color: #e5e7eb;
     }
-    .stage-id img {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-    }
-    .live-chip {
+    .device-title img { width: 24px; height: 24px; border-radius: 6px; }
+    .status-dot {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: rgba(74, 222, 128, 0.14);
-      color: #86efac;
       font-size: 12px;
       font-weight: 600;
+      color: #86efac;
+      background: rgba(74, 222, 128, 0.12);
+      padding: 3px 10px;
+      border-radius: 999px;
     }
-    .live-dot {
+    .status-dot::before {
+      content: "";
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #4ade80;
+      background: var(--good-dark);
     }
-    .stage-tabs {
-      display: inline-flex;
-      background: rgba(255, 255, 255, 0.07);
-      padding: 3px;
-      border-radius: 999px;
-      gap: 2px;
-      max-width: 100%;
-    }
-    .stage-tab {
-      border: none;
-      background: transparent;
-      color: #cbd5e1;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 160ms ease, color 160ms ease;
-    }
-    .stage-tab[aria-selected="true"] {
-      background: #1d6fe2;
-      color: #ffffff;
-    }
-    .stage-body {
-      padding: 22px 24px 24px;
-      min-height: 298px;
-    }
-    .stage-panel {
-      display: none;
-      animation: panelIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .stage-panel.active { display: block; }
-    @keyframes panelIn {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .stage-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      margin-bottom: 16px;
-    }
-    .stage-head h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      color: #f8fafc;
-    }
-    .stage-head .hint {
-      font-size: 13px;
-      color: #cbd5e1;
-    }
-
-    .aug-grid {
+    .hero-cards {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
-    .aug-card {
-      background: rgba(18, 29, 48, 0.88);
-      border: 1px solid var(--stage-border);
-      border-radius: 14px;
-      padding: 16px 18px;
+    .h-card {
+      background: rgba(255, 255, 255, 0.045);
+      border-radius: 18px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      transition: transform 220ms var(--ease-snap), background 220ms ease;
     }
-    .aug-card.best {
-      border-color: rgba(245, 183, 73, 0.72);
-      background: linear-gradient(180deg, rgba(245, 183, 73, 0.14), rgba(18, 29, 48, 0.96));
+    .h-card:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.075); }
+    .h-card.best {
+      background: linear-gradient(165deg, rgba(245, 183, 73, 0.18) 0%, rgba(28, 32, 44, 0.92) 70%);
+      box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.55) inset;
     }
-    .aug-top {
+    .h-card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .badge {
+    .tag {
       display: inline-flex;
       align-items: center;
       padding: 2px 9px;
@@ -340,30 +344,21 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    .badge-prism { background: rgba(192, 132, 252, 0.24); color: #f3e8ff; }
-    .badge-gold { background: rgba(245, 183, 73, 0.22); color: #fef08a; }
-    .badge-best { background: #f5b749; color: #1e1302; }
-    .badge-rule { background: rgba(245, 183, 73, 0.18); color: #fde68a; }
-    .aug-name {
-      font-size: 17px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-    .aug-score {
-      font-size: 28px;
-      font-weight: 800;
-      line-height: 1.1;
-    }
-    .aug-score.pos { color: var(--good-bright); }
-    .aug-score.neg { color: #f87171; }
-    .aug-meta {
-      font-size: 13px;
-      color: #cbd5e1;
-    }
-    .stage-verdict {
-      margin-top: 14px;
-      padding: 10px 14px;
-      border-radius: 10px;
+    .tag-prism { background: rgba(192, 132, 252, 0.24); color: #f3e8ff; }
+    .tag-gold { background: rgba(245, 183, 73, 0.22); color: #fef08a; }
+    .tag-best { background: var(--gold); color: #1f1402; }
+    .tag-muted { background: rgba(255, 255, 255, 0.10); color: #d2d2d7; }
+    .h-name { font-size: 18px; font-weight: 700; color: #ffffff; }
+    .h-delta { font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+    .h-card.best .h-delta { font-size: 36px; }
+    .h-delta.pos { color: #86efac; opacity: 0.78; }
+    .h-card.best .h-delta.pos { color: var(--good-dark); opacity: 1; }
+    .h-delta.neg { color: #f87171; }
+    .h-meta { font-size: 13px; color: #c7cbd4; }
+    .hero-verdict {
+      margin-top: 16px;
+      padding: 11px 16px;
+      border-radius: 12px;
       background: rgba(255, 255, 255, 0.04);
       display: flex;
       align-items: center;
@@ -371,597 +366,871 @@
       flex-wrap: wrap;
       gap: 8px;
       font-size: 13px;
-      color: #cbd5e1;
+      color: #d2d2d7;
     }
-    .stage-verdict strong { color: #fde68a; }
+    .hero-verdict strong { color: #fde68a; }
 
-    .shop-demo {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 22px;
-      align-items: start;
+    /* ========= Chapter 2: 一镜到底 · 三阶段固定舞台 ========= */
+    .story-section {
+      background: #06070a;
+      color: var(--dark-ink);
+      position: relative;
     }
-    .shop-block { padding: 4px 0; }
-    .shop-nav-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: rgba(29, 111, 226, 0.24);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #e0f2fe;
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 14px;
+    .story-stage {
+      min-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 0 36px;
     }
-    .item-seq {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+    .story-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
     }
-    .item-slot {
-      padding: 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(148, 179, 224, 0.16);
-    }
-    .item-slot.owned {
-      border-color: rgba(74, 222, 128, 0.48);
-      background: rgba(21, 128, 61, 0.18);
-    }
-    .item-slot.next {
-      border-color: rgba(245, 183, 73, 0.76);
-      background: rgba(245, 183, 73, 0.14);
-    }
-    .item-slot .slot-k { font-size: 12px; color: #cbd5e1; }
-    .item-slot .slot-v { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
-    .item-slot .slot-s { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
-
-    .rule-line {
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(245, 183, 73, 0.11);
-      border-left: 3px solid var(--gold-bright);
-      font-size: 14px;
-      color: #f1f5f9;
-      margin-top: 10px;
-    }
-    .rule-line strong { color: #fde68a; }
-
-    /* 中后段差异化节奏，告别连续四屏细线复读 */
-    .sec-title {
-      margin: 0 0 8px;
-      font-size: clamp(23px, 3vw, 32px);
-      line-height: 1.24;
-      letter-spacing: -0.02em;
+    .story-title {
+      margin: 0;
+      font-size: clamp(26px, 3.8vw, 44px);
+      line-height: 1.14;
+      letter-spacing: -0.03em;
       font-weight: 800;
+      color: #ffffff;
     }
-    .sec-lead {
-      margin: 0 0 28px;
-      max-width: 620px;
-      font-size: 15px;
-      color: var(--text-2);
+    .skip-story {
+      font-size: 13px;
+      font-weight: 600;
+      color: #60b4ff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(96, 180, 255, 0.10);
     }
+    .skip-story:hover { background: rgba(96, 180, 255, 0.18); }
 
-    /* 区段 1：浅色实体步进带（工作流程） */
-    .band-workflow {
-      background: var(--surface);
-      padding: 58px 0;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
+    /* 带真实滑动胶囊指示块的 Apple 分段控制器 */
+    .seg-control {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(3, auto);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+      max-width: 100%;
     }
-    .flow-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 999px;
+      background: var(--apple-blue);
+      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.42);
+      transition: transform 280ms var(--ease-snap), width 280ms var(--ease-snap);
+      pointer-events: none;
     }
-    .flow-step {
-      padding: 20px 22px;
-      border-radius: var(--radius);
-      background: var(--bg);
+    .seg-btn {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      color: #c7cbd4;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 200ms ease;
     }
-    .flow-num {
+    .seg-btn.active { color: #ffffff; }
+
+    .story-viewport {
+      position: relative;
+      background: var(--dark-2);
+      border-radius: 26px;
+      padding: 28px 30px;
+      min-height: 330px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .story-slide {
+      display: none;
+      animation: slideIn 280ms var(--ease-snap);
+    }
+    .story-slide.active { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: center; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .slide-copy .step-pill {
       display: inline-flex;
-      align-items: center;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent-text);
+      background: rgba(90, 200, 250, 0.16);
+      color: #7dd3fc;
       font-size: 12px;
       font-weight: 700;
       margin-bottom: 12px;
     }
-    .flow-step h3 {
-      margin: 0 0 8px;
-      font-size: 18px;
-      font-weight: 700;
+    .slide-copy h3 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 2.5vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #ffffff;
     }
-    .flow-step p {
-      margin: 0;
-      font-size: 14px;
-      color: var(--text-2);
-    }
-
-    /* 区段 2：非对称双栏（左暗色指标仪表盘 + 右核心能力说明） */
-    .band-caps {
-      padding: 64px 0;
-    }
-    .caps-split {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 36px;
-      align-items: start;
-    }
-    .metrics-panel {
-      background: var(--stage-bg);
-      color: #f8fafc;
-      border-radius: 18px;
-      padding: 24px;
-      display: grid;
-      gap: 18px;
-    }
-    .metrics-panel h3 {
+    .slide-copy p {
       margin: 0;
       font-size: 15px;
+      color: #c7cbd4;
+      line-height: 1.65;
+    }
+    .slide-visual {
+      background: #0d1119;
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .roster-group-lbl {
+      font-size: 12px;
+      font-weight: 700;
       color: #cbd5e1;
-      font-weight: 600;
-    }
-    .metric-row {
+      margin-bottom: 8px;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(148, 179, 224, 0.16);
     }
-    .metric-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .metric-row .k { font-size: 13px; color: #cbd5e1; }
-    .metric-row .v { font-size: 22px; font-weight: 800; color: #ffffff; }
-    .metric-row .v.gold { color: var(--gold-bright); }
-    .caps-list {
+    .roster-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .bench-row {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px 32px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
-    .cap-item h3 {
-      margin: 0 0 6px;
+    .roster-chip.pick-tank {
+      background: rgba(245, 183, 73, 0.14);
+      box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.50) inset;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      text-align: left;
+    }
+    .roster-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .roster-chip .rk { font-size: 11px; color: #fde68a; font-weight: 700; }
+    .roster-chip .nm { font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 2px; }
+    .roster-chip .wr { font-size: 11px; color: var(--good-dark); margin-top: 2px; }
+
+    .nav-banner {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(0, 113, 227, 0.24);
+      color: #bae6fd;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .item-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .it-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .it-box.owned { background: rgba(21, 128, 61, 0.22); }
+    .it-box.next { background: rgba(245, 183, 73, 0.18); box-shadow: 0 0 0 1px rgba(245, 183, 73, 0.55) inset; }
+    .it-box .k { font-size: 11px; color: #d2d2d7; }
+    .it-box .v { font-size: 14px; font-weight: 700; color: #ffffff; margin-top: 3px; }
+    .it-box .s { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+    .rule-callout {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(245, 183, 73, 0.12);
+      color: #f3f4f6;
+      font-size: 13px;
+    }
+    .rule-callout strong { color: #fde68a; }
+
+    .story-progress {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .story-seg {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      transition: background 240ms ease;
+    }
+    .story-seg.done { background: var(--apple-blue); }
+    .story-seg.active { background: linear-gradient(90deg, #0071e3, #5ac8fa); }
+
+    /* ========= Chapter 3: Apple 纯白宣言逐句亮起 ========= */
+    .manifesto-section {
+      background: var(--white);
+      color: var(--ink);
+      padding: 110px 0;
+    }
+    .manifesto-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--apple-blue-text);
+      margin-bottom: 18px;
+    }
+    .manifesto-text {
+      margin: 0;
+      max-width: 900px;
+      font-size: clamp(28px, 4.4vw, 52px);
+      line-height: 1.28;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+    .m-clause {
+      color: #98989d;
+      transition: color 240ms ease;
+    }
+    .m-clause.lit { color: #1d1d1f; }
+    .m-clause.accent.lit { color: var(--apple-blue-text); }
+
+    /* ========= Chapter 4: Apple Bento 能力矩阵 + 滚动滚数 ========= */
+    .bento-section {
+      background: var(--gray-bg);
+      color: var(--ink);
+      padding: 96px 0;
+    }
+    .sec-head {
+      margin-bottom: 40px;
+    }
+    .sec-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+    .sec-head p {
+      margin: 0;
+      max-width: 600px;
       font-size: 17px;
+      color: var(--ink-3);
+    }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .bento-card {
+      border-radius: 26px;
+      padding: 32px;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      will-change: transform, opacity;
+    }
+    .bento-card.dark {
+      background: #0d1017;
+      color: #ffffff;
+    }
+    .bento-card.blue-grad {
+      background: linear-gradient(145deg, #0b192e 0%, #102b52 100%);
+      color: #ffffff;
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .bento-kicker {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--apple-blue-text);
+    }
+    .bento-card.dark .bento-kicker,
+    .bento-card.blue-grad .bento-kicker { color: #7dd3fc; }
+    .bento-card h3 {
+      margin: 6px 0 8px;
+      font-size: clamp(22px, 2.4vw, 28px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
       font-weight: 700;
     }
-    .cap-item p {
+    .bento-card p {
       margin: 0;
-      font-size: 14px;
-      color: var(--text-2);
+      font-size: 15px;
+      color: var(--ink-3);
+      line-height: 1.6;
+    }
+    .bento-card.dark p,
+    .bento-card.blue-grad p { color: #cbd5e1; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 24px;
+      margin-top: 8px;
+    }
+    .kpi-num {
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: #ffffff;
+    }
+    .kpi-num.gold { color: var(--gold); }
+    .kpi-lbl { font-size: 13px; color: #b8b8bf; margin-top: 4px; }
+    .aspect-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .aspect-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gray-bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
     }
 
-    /* 区段 3：下载与三步教程 */
-    .band-dl {
-      padding: 12px 0 64px;
+    /* ========= Chapter 5: 下载与三步上手 ========= */
+    .download-section {
+      background: var(--white);
+      color: var(--ink);
+      padding: 96px 0;
     }
-    .dl-panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 32px;
+    .dl-box {
+      background: var(--gray-bg);
+      border-radius: 28px;
+      padding: 40px;
       display: grid;
       grid-template-columns: 1.15fr 1fr;
-      gap: 36px;
+      gap: 40px;
       align-items: center;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
     }
-    .dl-meta {
+    .dl-box h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      letter-spacing: -0.03em;
+      line-height: 1.16;
+    }
+    .dl-specs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px 18px;
       font-size: 14px;
-      color: var(--text-2);
-      margin: 10px 0 18px;
+      color: var(--ink-3);
+      margin-bottom: 22px;
     }
-    .cmd-box {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 12px;
+    .dl-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .btn-sec-light {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 46px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+    .btn-sec-light:hover { background: #e8e8ed; }
+    .btn-sec-light:active { transform: scale(0.97); }
+    .sha-bar {
+      background: #1d1d1f;
+      color: #f5f5f7;
+      border-radius: 12px;
+      padding: 10px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      overflow-x: auto;
+      gap: 12px;
+      font-size: 12px;
+      min-width: 0;
     }
-    .copy-btn {
+    .sha-bar code {
+      white-space: nowrap;
+      overflow-x: auto;
+      min-width: 0;
+      flex: 1;
+      scrollbar-width: none;
+    }
+    .sha-bar code::-webkit-scrollbar { display: none; }
+    .big-stat {
+      font-size: clamp(38px, 4.4vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--ink);
+      margin-top: 6px;
+    }
+    .stage-flow-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .stage-flow-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.11);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stage-flow-pill.gold {
+      background: rgba(245, 183, 73, 0.20);
+      color: #fde68a;
+    }
+    .sha-copy {
       flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(255, 255, 255, 0.10);
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
       color: #ffffff;
-      padding: 5px 12px;
+      padding: 6px 12px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
-    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
-    .tut-list {
+    .sha-copy:hover { background: rgba(255, 255, 255, 0.24); }
+    .steps-ol {
       margin: 0;
       padding: 0;
       list-style: none;
       display: grid;
-      gap: 16px;
+      gap: 18px;
     }
-    .tut-list li {
+    .steps-ol li {
       display: flex;
-      gap: 12px;
+      align-items: flex-start;
+      gap: 14px;
       font-size: 15px;
-      color: var(--text-2);
+      color: var(--ink-2);
     }
-    .tut-idx {
+    .step-n {
       flex-shrink: 0;
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: var(--accent-soft);
-      color: var(--accent-text);
-      font-weight: 800;
+      background: var(--white);
+      color: var(--apple-blue-text);
       font-size: 13px;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-top: 1px;
     }
 
-    /* 区段 4：项目合规红线 */
-    .band-rules {
-      background: var(--surface-soft);
-      padding: 52px 0;
-      border-top: 1px solid var(--line);
-    }
-    .rules-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px 20px;
-    }
-    .rule-check {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      padding: 10px 12px;
-      background: var(--surface);
-      border-radius: 10px;
-    }
-    .rule-check::before {
-      content: "✓";
-      color: var(--good);
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
+    /* Apple 风格紧凑脚注区 */
     footer {
-      background: var(--surface);
-      border-top: 1px solid var(--line);
-      padding: 32px 0 44px;
+      background: var(--gray-bg);
+      color: var(--ink-3);
+      border-top: 1px solid var(--line-light);
+      padding: 36px 0 48px;
       font-size: 13px;
-      color: var(--text-3);
     }
-    .foot-row {
+    .foot-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 14px;
-      margin-bottom: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line-light);
     }
     .foot-links {
       display: flex;
       flex-wrap: wrap;
       gap: 18px;
       font-weight: 600;
-      color: var(--text-2);
+      color: var(--ink-2);
     }
-    .foot-links a:hover { color: var(--accent-text); }
+    .foot-links a:hover { color: var(--apple-blue-text); }
 
-    @media (max-width: 960px) {
-      .caps-split, .dl-panel, .shop-demo { grid-template-columns: 1fr; }
-      .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* 复制反馈轻提示 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(29, 29, 31, 0.94);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 120;
+      transition: transform 220ms var(--ease-snap), opacity 220ms ease;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    .hero-sec-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
     }
     .m-br { display: none; }
+    .d-nowrap { white-space: nowrap; }
+    @media (max-width: 920px) {
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+      .story-slide.active, .dl-box { grid-template-columns: 1fr; }
+    }
     @media (max-width: 720px) {
       .m-br { display: inline; }
-      .nav { display: none; }
+      .d-nowrap { white-space: normal; }
+      .nav-links { display: none; }
       .wrap { width: calc(100% - 28px); }
-      .hero { padding: 24px 0 36px; }
-      .meta-pill { font-size: 12px; padding: 4px 11px; }
-      .hero h1 { font-size: 27px; margin: 12px auto 10px; }
+      .hero-section { padding-top: 68px; padding-bottom: 40px; }
+      .hero-eyebrow { font-size: 12px; padding: 4px 11px; }
+      .hero-title { font-size: 31px; margin: 14px auto 10px; }
       .hero-sub { font-size: 14px; margin-bottom: 18px; }
-      .btn-primary { height: 42px; padding: 0 20px; font-size: 14px; }
-      .hero-note { font-size: 12px; }
-      .stage-shell { margin-top: 18px; border-radius: 16px; }
-      .stage-bar { padding: 10px 12px; gap: 8px; }
-      .live-chip { display: none; }
-      .stage-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-      .stage-tab { font-size: 12px; padding: 6px 4px; text-align: center; }
-      .stage-body { padding: 14px; min-height: 220px; }
-      .stage-head { margin-bottom: 12px; }
-      .stage-head h2 { font-size: 15px; }
-      .stage-head .hint { font-size: 12px; }
-      .aug-grid, .flow-grid, .caps-list, .item-seq, .rules-grid { grid-template-columns: 1fr; }
-      .aug-card { padding: 13px 14px; gap: 6px; }
-      .aug-score { font-size: 24px; }
-      .dl-panel { padding: 20px 16px; }
+      .hero-actions { flex-direction: column; gap: 10px; }
+      .btn-apple { height: 42px; padding: 0 24px; font-size: 14px; }
+      #hero-dl-btn { width: 100%; max-width: 268px; }
+      .hero-device-wrap { margin-top: 22px; }
+      .device-frame { padding: 14px; border-radius: 20px; }
+      .status-dot { display: none; }
+      .hero-cards, .item-trio { grid-template-columns: 1fr; }
+      .h-card { padding: 14px 15px; }
+      .h-delta { font-size: 26px; }
+      .roster-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .seg-control { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .seg-btn { font-size: 12px; padding: 7px 4px; text-align: center; }
+      .story-stage { min-height: auto; padding: 56px 0 48px; }
+      .story-viewport { padding: 18px 16px; min-height: 0; }
+      .manifesto-section { padding: 68px 0; }
+      .bento-section, .download-section { padding: 64px 0; }
+      .bento-card { padding: 24px 20px; border-radius: 20px; }
+      .dl-box { padding: 24px 18px; gap: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .m-clause { color: var(--ink) !important; }
+      .m-clause.accent { color: var(--apple-blue-text) !important; }
+      .seg-thumb, .h-card, .btn-apple, .story-slide { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
+  <header class="global-nav" id="global-nav">
+    <div class="wrap nav-inner">
       <a class="brand" href="#">
-        <img src="../site/public/assets/brand-icon.png" alt="海斗帮手图标" />
+        <img src="../site/public/assets/brand-icon.png" alt="海斗帮手" />
         <span>海斗帮手</span>
       </a>
-      <nav class="nav" aria-label="主导航">
-        <a href="#workflow">工作流程</a>
-        <a href="#capabilities">核心能力</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#story">全流程演示</a>
+        <a href="#manifesto">安全边界</a>
+        <a href="#bento">核心能力</a>
         <a href="#download">下载与教程</a>
-        <a href="#compliance">合规边界</a>
       </nav>
-      <a class="btn-ghost" href="./miniprogram.html">小程序版预览</a>
+      <div class="nav-cta-group">
+        <a class="nav-pill sub" href="./miniprogram.html">小程序版</a>
+        <a class="nav-pill buy" href="#download">下载</a>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
+    <!-- Chapter 1: Apple Pro Dark Hero + 首屏景深 -->
+    <section class="hero-section" id="hero">
+      <div class="hero-aura" id="hero-aura" aria-hidden="true"></div>
       <div class="wrap">
-        <div class="meta-pill">
-          <span class="dot" aria-hidden="true"></span>
-          <span id="meta-pill-text"><span class="mono">16.23</span> · 840万+局 · <span class="mono">1.3.0-test.14</span></span>
+        <div class="hero-header" id="hero-header">
+          <div class="hero-eyebrow hero-in">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="hero-meta">版本 <span class="mono">16.23</span> · 840万+局 · <span class="mono">1.3.0-test.14</span></span>
+          </div>
+          <h1 class="hero-title">
+            <span class="hero-line-mask"><span class="hero-line-inner">纯截屏。</span></span>
+            <span class="hero-line-mask"><span class="hero-line-inner">海克斯大乱斗，<br class="m-br" />一眼看清最优解。</span></span>
+          </h1>
+          <p class="hero-sub hero-in">
+            不连客户端、不读内存、不注入进程。选人自动提示补位，三选一实时评分，商店框选阶段出装与针对策略，全在无焦点浮窗瞬时呈现。
+          </p>
+          <div class="hero-actions hero-in">
+            <a id="hero-dl-btn" class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">
+              下载 Windows 便携版
+            </a>
+            <div class="hero-sec-links">
+              <a class="btn-apple outline-dark" href="#story">观看流程演示 ›</a>
+              <a class="btn-apple outline-dark" href="./miniprogram.html">小程序查数据 ›</a>
+            </div>
+          </div>
+          <div class="hero-foot-note hero-in">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div>
         </div>
-        <h1>纯截屏识别的<br class="m-br" />海克斯大乱斗桌面助手</h1>
-        <p class="hero-sub">
-          不连客户端、不读内存、不注入进程。选人自动提示补位，局内三选一实时给出增量评分，开商店框选阶段出装与敌方针对策略。
+
+        <div class="hero-device-wrap" id="hero-device">
+          <div class="device-frame" aria-label="局内无焦点浮窗实时预览">
+            <div class="device-chrome">
+              <div class="device-title">
+                <img src="../site/public/assets/brand-icon.png" alt="" />
+                <span id="hero-demo-name">疾风剑豪 · 亚索（T0 · 胜率 58.6%）</span>
+              </div>
+              <span class="status-dot">纯截屏无焦点 · 18ms</span>
+            </div>
+            <div class="hero-cards" id="hero-aug-cards"></div>
+            <div class="hero-verdict" id="hero-verdict">
+              <span>浮窗建议：自动标注高样本正增量海克斯，不抢游戏焦点</span>
+              <span class="mono">4K / 2K / 1080p 自适配</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 2: 一镜到底 · 局内三阶段滚动叙事 -->
+    <section class="story-section" id="story">
+      <div class="story-stage" id="story-stage">
+        <div class="wrap">
+          <div class="story-top">
+            <h2 class="story-title">从选人到成型，<br class="m-br" />一步一镜头。</h2>
+            <a class="skip-story" href="#manifesto">跳过动态演示 ↓</a>
+          </div>
+
+          <div class="seg-control" id="seg-control" role="tablist" aria-label="对局三阶段切换">
+            <div class="seg-thumb" id="seg-thumb" aria-hidden="true"></div>
+            <button class="seg-btn active" role="tab" aria-selected="true" data-idx="0">01 选人补位</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-idx="1">02 海克斯三选一</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-idx="2">03 商店与针对</button>
+          </div>
+
+          <div class="story-viewport">
+            <!-- 镜头 1：选人 -->
+            <div class="story-slide active" data-slide="0" role="tabpanel">
+              <div class="slide-copy">
+                <span class="step-pill">镜头 01 · 选人阶段</span>
+                <h3>谁最强、缺什么，一眼定阵容。</h3>
+                <p>自动识别预选栏与我方 5 人头像，在每个英雄上方标出真实胜率与 T0–T4 评级；当队伍偏纯法伤或缺少前排时，直接高亮预选栏高胜率补位。</p>
+              </div>
+              <div class="slide-visual">
+                <div class="roster-group-lbl">
+                  <span>我方当前 5 人</span>
+                  <span style="color:#fde68a;">4 法师 · 缺纯前排</span>
+                </div>
+                <div class="roster-row" id="story-roster"></div>
+                <div class="roster-group-lbl">
+                  <span>预选栏推荐补位（规则推荐 · 非统计结论）</span>
+                  <span style="color:#86efac;">补前排高胜率</span>
+                </div>
+                <div class="bench-row" id="story-bench"></div>
+              </div>
+            </div>
+
+            <!-- 镜头 2：三选一 -->
+            <div class="story-slide" data-slide="1" role="tabpanel">
+              <div class="slide-copy">
+                <span class="step-pill">镜头 02 · 海克斯三选一</span>
+                <h3>翻卡即出分，不再临场翻网页。</h3>
+                <p>精准捕捉三选一与四选一标题条，结合 840 万局贝叶斯平滑胜率增量 Δ 排序，标出首选卡、单卡胜率与样本量，并联动提示适配出装流派。</p>
+              </div>
+              <div class="slide-visual">
+                <div class="item-trio" id="story-augs"></div>
+                <div class="rule-callout">
+                  <strong>海克斯 × 出装联动：</strong>拿到「珠光护手 / 易损」等法爆流海克斯，后续商店自动高亮影焰、无尽或毁坏仪式。
+                </div>
+              </div>
+            </div>
+
+            <!-- 镜头 3：商店与敌方针对 -->
+            <div class="story-slide" data-slide="2" role="tabpanel">
+              <div class="slide-copy">
+                <span class="step-pill">镜头 03 · 商店出装与敌方针对</span>
+                <h3>关店锁死成装，<br />按 Tab 实时反制。</h3>
+                <p>融合商店左下 6 格干净装备栏与「关店大件只进不出」锁，阵亡灰屏或主动装冷却永不回退；结合加载页与 Tab 识别，遇高回复优先提示 800g 重伤小件，避开低胜率陷阱大件。</p>
+              </div>
+              <div class="slide-visual">
+                <div class="nav-banner">→ 往右切「战士」分类找 #3 无穷饥渴</div>
+                <div class="item-trio">
+                  <div class="it-box owned">
+                    <div class="k">第 1 件 · 已锁定</div>
+                    <div class="v">贪欲九头蛇</div>
+                    <div class="s mono">3300g</div>
+                  </div>
+                  <div class="it-box owned">
+                    <div class="k">第 2 件 · 已锁定</div>
+                    <div class="v">死亡之舞</div>
+                    <div class="s mono">3300g · 53.0%</div>
+                  </div>
+                  <div class="it-box next">
+                    <div class="k">第 3 件 · 推荐</div>
+                    <div class="v">无穷饥渴</div>
+                    <div class="s mono">3100g · 53.6%</div>
+                  </div>
+                </div>
+                <div class="rule-callout">
+                  <strong>规则推荐 · 非统计结论：</strong>敌方双回复威胁，先补 <strong>800g 死刑宣告</strong> 卡节奏，避免过早裸合 40.5% 胜率的炼金链锯剑。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-progress" aria-hidden="true">
+            <div class="story-seg active" data-seg="0"></div>
+            <div class="story-seg" data-seg="1"></div>
+            <div class="story-seg" data-seg="2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 3: Apple 亮白宣言逐句亮起（安全红线） -->
+    <section class="manifesto-section" id="manifesto" data-nav="light">
+      <div class="wrap">
+        <div class="manifesto-label">安全边界 · 写入仓库硬规则</div>
+        <p class="manifesto-text" id="manifesto-text">
+          <span class="m-clause">不连接 LCU。</span>
+          <span class="m-clause">不访问 2999 端口。</span>
+          <span class="m-clause">不读游戏内存。</span>
+          <span class="m-clause">不注入进程。</span>
+          <span class="m-clause">不模拟键鼠。</span>
+          <span class="m-clause">不上传队友 ID，无广告非商用。</span>
+          <span class="m-clause accent d-nowrap">只看屏幕，只给数据。</span>
         </p>
-        <div class="hero-cta">
-          <a id="primary-dl" class="btn-primary" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">
-            下载 Windows 便携版（1.3.0-test.14）
-          </a>
-          <div class="hero-links">
-            <a href="#download">查看三步教程</a>
-            <a href="./miniprogram.html">手机查数据（小程序）</a>
-          </div>
+      </div>
+    </section>
+
+    <!-- Chapter 4: Apple Bento 能力矩阵 + 滚动滚数 -->
+    <section class="bento-section" id="bento" data-nav="light">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>为高分屏、HDR 与离线体验打磨。</h2>
+          <p>统计数据、装备图标向量与出装知识库全部随包内置，离线也能毫秒响应。</p>
         </div>
-        <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 开源非商用 · 零广告</div>
 
-        <div class="stage-shell" aria-label="桌面端与游戏内浮窗运行示意">
-          <div class="stage-bar">
-            <div class="stage-id">
-              <img src="../site/public/assets/brand-icon.png" alt="" />
-              <span>局内无焦点浮窗</span>
-              <span class="live-chip"><span class="live-dot"></span>纯截屏 · 18ms</span>
+        <div class="bento-grid">
+          <article class="bento-card dark span-7">
+            <div>
+              <div class="bento-kicker">全量内置统计数据包</div>
+              <h3>离线即满血，版本随同步刷新。</h3>
+              <p>基于公开海克斯大乱斗统计数据与官方静态资料定期同步，20×20 归一化矩阵点乘毫秒级识别装备，不走重 OCR。</p>
             </div>
-            <div class="stage-tabs" role="tablist" aria-label="功能画面切换">
-              <button class="stage-tab" role="tab" aria-selected="true" data-stage="offer">海克斯三选一</button>
-              <button class="stage-tab" role="tab" aria-selected="false" data-stage="shop">商店出装</button>
-              <button class="stage-tab" role="tab" aria-selected="false" data-stage="enemy">敌方针对</button>
+            <div class="kpi-grid">
+              <div>
+                <div class="kpi-num gold mono" data-count="840" data-suffix="万+">840万+</div>
+                <div class="kpi-lbl">统计样本局数</div>
+              </div>
+              <div>
+                <div class="kpi-num mono" id="kpi-patch">16.23</div>
+                <div class="kpi-lbl">当前版本快照（#22）</div>
+              </div>
+              <div>
+                <div class="kpi-num mono" data-count="173" data-suffix="">173</div>
+                <div class="kpi-lbl">覆盖全英雄</div>
+              </div>
+              <div>
+                <div class="kpi-num mono" data-count="320" data-suffix="">320</div>
+                <div class="kpi-lbl">覆盖海克斯强化</div>
+              </div>
             </div>
-          </div>
+          </article>
 
-          <div class="stage-body">
-            <!-- 画面 1：海克斯三选一 -->
-            <div class="stage-panel active" id="stage-offer" role="tabpanel">
-              <div class="stage-head">
-                <h2 id="demo-hero-title">疾风剑豪 · 亚索（T0 · 胜率 58.6%）</h2>
-                <span class="hint">按贝叶斯平滑 Δ 排序 · 自动标注首选卡</span>
-              </div>
-              <div class="aug-grid" id="demo-aug-grid"></div>
-              <div class="stage-verdict" id="demo-verdict">
-                <span>浮窗结论：优先拿高样本正增量海克斯，不抢游戏输入焦点</span>
-                <span class="mono">无边框 4K / 2K / 1080p 自适配</span>
-              </div>
+          <article class="bento-card span-5">
+            <div>
+              <div class="bento-kicker">多屏幕与商店拖拽对齐</div>
+              <h3>无论什么屏，框位始终贴合。</h3>
+              <p>统一多纵横比锚点；商店窗口拖偏时按金边动态追踪，底部装备栏支持多档 HUD 缩放自校准。</p>
             </div>
+            <div class="aspect-pills mono">
+              <span class="aspect-pill">16:9 · 4K / 2K / 1080p</span>
+              <span class="aspect-pill">16:10</span>
+              <span class="aspect-pill">21:9 带鱼屏</span>
+              <span class="aspect-pill">32:9 超宽屏</span>
+            </div>
+          </article>
 
-            <!-- 画面 2：商店阶段出装 -->
-            <div class="stage-panel" id="stage-shop" role="tabpanel">
-              <div class="stage-head">
-                <h2>商店左下 6 格装备栏融合 · 关店大件只进不出</h2>
-                <span class="hint">不受阵亡灰屏、主动装冷却或底部 HUD 缩放干扰</span>
-              </div>
-              <div class="shop-demo">
-                <div class="shop-block">
-                  <div class="shop-nav-pill">→ 往右切「战士」分类找 #3 无穷饥渴</div>
-                  <div class="item-seq">
-                    <div class="item-slot owned">
-                      <div class="slot-k">第 1 件 · 已购锁定</div>
-                      <div class="slot-v">贪欲九头蛇</div>
-                      <div class="slot-s mono">3300g · 关店不回退</div>
-                    </div>
-                    <div class="item-slot owned">
-                      <div class="slot-k">第 2 件 · 已购锁定</div>
-                      <div class="slot-v">死亡之舞</div>
-                      <div class="slot-s mono">3300g · 胜率 53.0%</div>
-                    </div>
-                    <div class="item-slot next">
-                      <div class="slot-k">第 3 件 · 当前目标</div>
-                      <div class="slot-v">无穷饥渴</div>
-                      <div class="slot-s mono">3100g · 胜率 53.6%</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="shop-block">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-                    <strong style="color:#f8fafc;font-size:15px;">当前对局针对提示</strong>
-                    <span class="badge badge-rule">规则推荐 · 非统计结论</span>
-                  </div>
-                  <div class="rule-line">
-                    <strong>克制高回复/吸血：</strong>先出 <strong>800g 死刑宣告</strong> 卡节奏，避开过早裸合低性价比重伤大件（炼金链锯剑 40.5% / 莫雷洛秘典 44.3%）。
-                  </div>
-                </div>
-              </div>
+          <article class="bento-card span-5">
+            <div>
+              <div class="bento-kicker">Windows HDR 实机校准</div>
+              <div class="big-stat mono">80ms</div>
+              <h3>开 HDR 不泛白，关店瞬收。</h3>
+              <p>针对 OLED / Mini-LED 截屏泛白单独校准顶栏与记分板门控，告别关店残影。</p>
             </div>
+          </article>
 
-            <!-- 画面 3：敌方动态针对 -->
-            <div class="stage-panel" id="stage-enemy" role="tabpanel">
-              <div class="stage-head">
-                <h2>阶段一开局双边分析 + 阶段二局中优势核心针对</h2>
-                <span class="hint">加载页自动识别双方 10 人 · 局中按 Tab 同步 KDA 与出装</span>
-              </div>
-              <div class="shop-demo">
-                <div class="shop-block">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                    <strong style="color:#f8fafc;">阶段一 · 加载页双边对位</strong>
-                    <span class="badge badge-rule">规则推荐 · 非统计结论</span>
-                  </div>
-                  <p style="margin:0 0 10px;font-size:14px;color:#cbd5e1;">
-                    敌方：索拉卡 · 蒙多 · 卡尔玛 · 璐璐 · 奥恩（高回复 2 · 厚护盾 2 · 高坦度 2）
-                  </p>
-                  <div class="rule-line">
-                    <strong>开局策略：</strong>我方偏纯法伤，敌方大概率叠魔抗；法核第 2–3 件提前规划百分比法穿，物理位优先考虑 2500g 巨蛇之牙破盾。
-                  </div>
-                </div>
-                <div class="shop-block">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                    <strong style="color:#f8fafc;">阶段二 · Tab 记分板动态威胁</strong>
-                    <span class="badge badge-best">实时联动</span>
-                  </div>
-                  <p style="margin:0;font-size:14px;color:#cbd5e1;line-height:1.7;">
-                    检测到敌方物理核心发育领先且成型暴击装 → 自动提示前排补 <strong>冰霜之心（2500g）</strong> / <strong>兰顿之兆</strong>，战士补 <strong>死亡之舞</strong>。
-                  </p>
-                </div>
-              </div>
+          <article class="bento-card blue-grad span-7">
+            <div>
+              <div class="bento-kicker">独立出装知识库 · 两阶段针对策略</div>
+              <h3>开局双边对位，局中锁定优势核心。</h3>
+              <p>加载页自动识别双方 10 人做开局阵容分析，局中按 Tab 刷新敌方发育核心与装备，显式区分统计基线与「规则推荐 · 非统计结论」。</p>
             </div>
-          </div>
+            <div class="stage-flow-pills">
+              <span class="stage-flow-pill">阶段一 · 加载页双边对位</span>
+              <span class="stage-flow-pill">阶段二 · Tab 锁定优势核心</span>
+              <span class="stage-flow-pill gold">800g 重伤小件优先</span>
+              <span class="stage-flow-pill gold">2500g 巨蛇破盾</span>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- 工作流程 -->
-    <section id="workflow" class="band-workflow">
+    <!-- Chapter 5: 下载与三步上手 -->
+    <section class="download-section" id="download" data-nav="light">
       <div class="wrap">
-        <h2 class="sec-title">从选人到成型，三步无感衔接</h2>
-        <p class="sec-lead">只在需要决策的瞬间出现，不抢游戏焦点、不遮挡技能栏。</p>
-        <div class="flow-grid">
-          <div class="flow-step">
-            <div class="flow-num mono">01 · 选人阶段</div>
-            <h3>英雄评级与阵容补位</h3>
-            <p>自动识别预选栏与我方队伍头像，直接标注国服胜率评级，并基于伤害与前排构成给出选人补位建议。</p>
-          </div>
-          <div class="flow-step">
-            <div class="flow-num mono">02 · 海克斯三选一</div>
-            <h3>毫秒级 Δ 增量排序</h3>
-            <p>捕捉海克斯卡片后立即比对 840 万局统计表，给出单卡胜率增量、样本可信度及海克斯×出装联动提醒。</p>
-          </div>
-          <div class="flow-step">
-            <div class="flow-num mono">03 · 商店与 Tab 记分板</div>
-            <h3>阶段出装与动态反制</h3>
-            <p>融合商店左下干净装备栏与关店大件锁，稳定推进第 1→2→3 件目标；结合加载页和 Tab 识别给出针对装建议。</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 多屏 / HDR / 离线能力（左暗色指标仪表盘 + 右能力清单） -->
-    <section id="capabilities" class="band-caps">
-      <div class="wrap">
-        <h2 class="sec-title">多屏幕、HDR 与完全离线数据</h2>
-        <p class="sec-lead">针对高分屏、带鱼屏与 Windows HDR 环境做过实机校准，不依赖云端实时查询也能跑满全部功能。</p>
-        <div class="caps-split">
-          <div class="metrics-panel" aria-label="当前内置数据概览">
-            <h3>随包内置只读数据快照</h3>
-            <div class="metric-row">
-              <span class="k">数据版本</span>
-              <span class="v mono" id="stat-patch">16.23 #22</span>
-            </div>
-            <div class="metric-row">
-              <span class="k">统计样本局数</span>
-              <span class="v gold mono" id="stat-matches">840万+局</span>
-            </div>
-            <div class="metric-row">
-              <span class="k">英雄 / 海克斯</span>
-              <span class="v mono" id="stat-counts">173 / 320</span>
-            </div>
-            <div class="metric-row">
-              <span class="k">针对知识库</span>
-              <span class="v mono">6 场景 · 5 流派</span>
-            </div>
-          </div>
-          <div class="caps-list">
-            <div class="cap-item">
-              <h3>多纵横比与商店拖拽自适应</h3>
-              <p>统一 16:9（1080p/2K/4K）、16:10、21:9 与 32:9 坐标锚点；商店窗口拖偏时按金边动态对齐，底部装备栏支持多档 HUD 缩放自校准。</p>
-            </div>
-            <div class="cap-item">
-              <h3>Windows HDR 面板兼容</h3>
-              <p>针对 OLED / Mini-LED 开启 HDR 后 GDI 截屏泛白问题，专门校准商店与记分板外观门控，避免漏识别或关店残影。</p>
-            </div>
-            <div class="cap-item">
-              <h3>全量离线内置与毫秒比对</h3>
-              <p>英雄胜率、海克斯统计、装备图标向量与独立出装知识库全部随包内置；装备识别基于 20×20 归一化矩阵点乘，不走重 OCR。</p>
-            </div>
-            <div class="cap-item">
-              <h3>统计基线与规则建议分离</h3>
-              <p>常规核心出装严格来自公开统计数据；针对敌方阵容的防装、重伤与破盾建议均显式标注「规则推荐 · 非统计结论」。</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 下载与教程 -->
-    <section id="download" class="band-dl">
-      <div class="wrap">
-        <div class="dl-panel">
+        <div class="dl-box">
           <div>
-            <h2 class="sec-title" style="margin-bottom:6px;">海斗帮手 便携版 <span class="mono" id="dl-ver">1.3.0-test.14</span></h2>
-            <div class="dl-meta">
+            <h2>海斗帮手 便携版 <span class="mono" id="dl-ver" style="white-space:nowrap;font-size:0.78em;color:var(--apple-blue-text);">1.3.0-test.14</span></h2>
+            <div class="dl-specs">
               <span>Windows 10/11 64 位</span>
               <span>免安装解压即用（约 128 MB）</span>
               <span>官方资料 <span class="mono" id="dl-snap">2026-11-30</span></span>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-              <a id="dl-btn" class="btn-primary" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub Release 下载</a>
-              <a class="btn-ghost" style="height:46px;padding:0 18px;" href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈（Issues）</a>
+            <div class="dl-btns">
+              <a id="dl-btn" class="btn-apple" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub Release 下载</a>
+              <a class="btn-sec-light" href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈（Issues）</a>
             </div>
-            <div class="cmd-box">
+            <div class="sha-bar">
               <code class="mono" id="sha-cmd">Get-FileHash .\AramHex-Portable-1.3.0-test.14.zip -Algorithm SHA256</code>
-              <button class="copy-btn" type="button" id="copy-sha">复制校验命令</button>
+              <button class="sha-copy" type="button" id="copy-sha">复制</button>
             </div>
           </div>
-          <ol class="tut-list">
-            <li><span class="tut-idx">1</span><span>下载便携 zip 并解压到任意目录，双击主程序在系统托盘常驻。</span></li>
-            <li><span class="tut-idx">2</span><span>游戏内设为「无边框」模式；选人自动标出胜率评级，海克斯三选一自动叠加评分。</span></li>
-            <li><span class="tut-idx">3</span><span>按 <strong>P</strong> 开商店自动框选下一件出装与分类导航；按 <strong>Tab</strong> 同步敌方核心针对提示。</span></li>
+          <ol class="steps-ol">
+            <li><span class="step-n">1</span><span>下载便携 zip 并解压至任意目录，双击主程序在系统托盘常驻运行。</span></li>
+            <li><span class="step-n">2</span><span>游戏画面设为「无边框」模式，选人与海克斯三选一时自动叠加评分。</span></li>
+            <li><span class="step-n">3</span><span>按 <strong>P</strong> 开商店框选下一件推荐与分类指引，按 <strong>Tab</strong> 同步敌方针对提示。</span></li>
           </ol>
-        </div>
-      </div>
-    </section>
-
-    <!-- 合规边界与署名 -->
-    <section id="compliance" class="band-rules">
-      <div class="wrap">
-        <h2 class="sec-title">项目边界与安全承诺</h2>
-        <p class="sec-lead">海斗帮手只做纯截屏视觉辅助，以下硬性红线写入仓库约定并由自动化回归持续检验。</p>
-        <div class="rules-grid">
-          <div class="rule-check">不连接 LCU 客户端接口</div>
-          <div class="rule-check">不访问 2999 实时端口</div>
-          <div class="rule-check">不读取游戏进程内存</div>
-          <div class="rule-check">不注入游戏进程或 DLL</div>
-          <div class="rule-check">不模拟任何键鼠输入</div>
-          <div class="rule-check">不默认上传玩家或队友 ID</div>
-          <div class="rule-check">无广告、无付费、纯非商用</div>
-          <div class="rule-check">全部代码与构建公开可审计</div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <footer data-nav="light">
     <div class="wrap">
-      <div class="foot-row">
+      <div class="foot-grid">
         <div><strong>数据来源署名：</strong><span id="foot-attr">海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0</span></div>
         <div class="foot-links">
           <a href="./miniprogram.html">小程序版预览</a>
-          <a href="./index.html">双端预览总览</a>
+          <a href="./index.html">双端总览</a>
           <a href="https://github.com/WUYUPENGG/aramhex" target="_blank" rel="noopener">GitHub 仓库</a>
-          <a href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">反馈问题</a>
+          <a href="https://github.com/WUYUPENGG/aramhex/issues" target="_blank" rel="noopener">问题反馈</a>
         </div>
       </div>
       <div id="foot-art">
@@ -970,7 +1239,11 @@
     </div>
   </footer>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script src="../shared/data/catalog.js"></script>
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./vendor/ScrollTrigger.min.js"></script>
   <script>
     (function () {
       function fmtGames(n) {
@@ -979,72 +1252,246 @@
         return `${num.toLocaleString()}局`;
       }
 
+      // 1) 注入真实 16.23 共享数据
       const cat = window.ARAMHEX_CATALOG;
       if (cat && cat.meta) {
         const m = cat.meta;
         const wan = Math.floor((m.total_matches || 8400000) / 10000);
-        document.getElementById("meta-pill-text").innerHTML =
+        document.getElementById("hero-meta").innerHTML =
           `版本 <span class="mono">${m.patch}</span> · ${wan}万+局 · <span class="mono">${m.release_version}</span>`;
-        document.getElementById("stat-patch").textContent = `${m.patch} #${m.dataset_seq}`;
-        document.getElementById("stat-matches").textContent = `${wan}万+局`;
-        document.getElementById("stat-counts").textContent = `${m.hero_count} / ${m.augment_count}`;
+        document.getElementById("kpi-patch").textContent = m.patch;
         document.getElementById("dl-ver").textContent = m.release_version;
         document.getElementById("dl-snap").textContent = m.static_generated || "2026-11-30";
-        document.getElementById("primary-dl").href = m.release_url;
+        document.getElementById("hero-dl-btn").href = m.release_url;
         document.getElementById("dl-btn").href = m.release_url;
         document.getElementById("foot-attr").textContent = m.data_attribution;
         document.getElementById("foot-art").textContent = m.art_copyright_notice;
 
+        const rarMap = { prismatic: ["棱彩", "tag-prism"], gold: ["黄金", "tag-gold"], silver: ["白银", "tag-muted"] };
         const topHero = (cat.heroes || []).find(h => (h.top_augments || []).length >= 3);
         if (topHero) {
-          const winPct = ((topHero.win || 0) * 100).toFixed(1);
-          document.getElementById("demo-hero-title").textContent =
-            `${topHero.nick ? topHero.nick + " · " : ""}${topHero.name}（${topHero.grade} · 胜率 ${winPct}%）`;
-          const rarLabel = { prismatic: ["棱彩", "badge-prism"], gold: ["黄金", "badge-gold"], silver: ["白银", "badge-gold"] };
+          document.getElementById("hero-demo-name").textContent =
+            `${topHero.nick ? topHero.nick + " · " : ""}${topHero.name}（${topHero.grade} · 胜率 ${(topHero.win * 100).toFixed(1)}%）`;
           const augs = topHero.top_augments.slice(0, 3);
-          document.getElementById("demo-aug-grid").innerHTML = augs.map((a, idx) => {
-            const [rText, rCls] = rarLabel[a.rarity] || ["黄金", "badge-gold"];
-            const sign = a.delta >= 0 ? "+" : "";
+          document.getElementById("hero-aug-cards").innerHTML = augs.map((a, idx) => {
+            const [rText, rCls] = rarMap[a.rarity] || ["黄金", "tag-gold"];
             return `
-              <div class="aug-card ${idx === 0 ? "best" : ""}">
-                <div class="aug-top">
-                  <span class="badge ${rCls}">${rText}</span>
-                  ${idx === 0 ? '<span class="badge badge-best">首选推荐</span>' : `<span class="badge" style="background:rgba(148,163,184,0.20);color:#e2e8f0;">备选 #${idx + 1}</span>`}
+              <div class="h-card ${idx === 0 ? "best" : ""}">
+                <div class="h-card-top">
+                  <span class="tag ${rCls}">${rText}</span>
+                  ${idx === 0 ? '<span class="tag tag-best">首选推荐</span>' : `<span class="tag tag-muted">备选 #${idx + 1}</span>`}
                 </div>
-                <div class="aug-name">${a.name}</div>
-                <div class="aug-score ${a.delta >= 0 ? "pos" : "neg"} mono">${sign}${a.delta.toFixed(1)}</div>
-                <div class="aug-meta">单卡胜率 <span class="mono">${(a.win * 100).toFixed(1)}%</span> · ${fmtGames(a.games)}</div>
+                <div class="h-name">${a.name}</div>
+                <div class="h-delta ${a.delta >= 0 ? "pos" : "neg"} mono">${a.delta >= 0 ? "+" : ""}${a.delta.toFixed(1)}</div>
+                <div class="h-meta">单卡胜率 <span class="mono">${(a.win * 100).toFixed(1)}%</span> · ${fmtGames(a.games)}</div>
               </div>`;
           }).join("");
-          document.getElementById("demo-verdict").innerHTML =
-            `<span>浮窗建议：首选 <strong>${augs[0].name}</strong>（Δ ${augs[0].delta >= 0 ? "+" : ""}${augs[0].delta.toFixed(1)}，样本 ${fmtGames(augs[0].games)}）</span><span class="mono">无边框 4K / 2K / 1080p 自适配</span>`;
+          document.getElementById("hero-verdict").innerHTML =
+            `<span>浮窗建议：首选 <strong>${augs[0].name}</strong>（Δ ${augs[0].delta >= 0 ? "+" : ""}${augs[0].delta.toFixed(1)}，样本 ${fmtGames(augs[0].games)}）</span><span class="mono">4K / 2K / 1080p 自适配</span>`;
+
+          document.getElementById("story-augs").innerHTML = augs.map((a, idx) => `
+            <div class="it-box ${idx === 0 ? "next" : ""}">
+              <div class="k">${(rarMap[a.rarity] || ["黄金"])[0]} · ${idx === 0 ? "首选推荐" : "备选"}</div>
+              <div class="v">${a.name}</div>
+              <div class="s mono" style="color:${a.delta >= 0 ? "var(--good-dark)" : "#f87171"};font-weight:700;">Δ ${a.delta >= 0 ? "+" : ""}${a.delta.toFixed(1)} · ${(a.win * 100).toFixed(1)}%</div>
+            </div>`).join("");
+        }
+
+        // 镜头 01：用真实 16.23 高法伤缺前排阵容 + 预选栏高胜率纯前排，逻辑完全自洽
+        const heroesById = new Map((cat.heroes || []).map(h => [String(h.id), h]));
+        const apTeam = ["4", "103", "99", "63", "222"].map(id => heroesById.get(id)).filter(Boolean);
+        document.getElementById("story-roster").innerHTML = apTeam.map(h => `
+          <div class="roster-chip">
+            <div class="rk">${h.grade}</div>
+            <div class="nm">${h.name}</div>
+            <div class="wr mono">${(h.win * 100).toFixed(1)}%</div>
+          </div>`).join("");
+        const benchTanks = ["223", "516"].map(id => heroesById.get(id)).filter(Boolean);
+        document.getElementById("story-bench").innerHTML = benchTanks.map(h => `
+          <div class="roster-chip pick-tank">
+            <div>
+              <div class="rk">推荐补前排 · ${h.grade}</div>
+              <div class="nm">${h.name}</div>
+            </div>
+            <div class="wr mono" style="font-size:13px;font-weight:700;">${(h.win * 100).toFixed(1)}%</div>
+          </div>`).join("");
+      }
+
+      // 2) 带物理滑动胶囊的三阶段控制器
+      const segControl = document.getElementById("seg-control");
+      const segThumb = document.getElementById("seg-thumb");
+      const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
+      const slides = Array.from(document.querySelectorAll(".story-slide"));
+      const storySegs = Array.from(document.querySelectorAll(".story-seg"));
+      let activeSlide = 0;
+
+      function positionThumb(idx, instant) {
+        const btn = segBtns[idx];
+        if (!btn) return;
+        const left = btn.offsetLeft - 4;
+        const width = btn.offsetWidth;
+        if (instant) {
+          segThumb.style.transition = "none";
+          segThumb.style.width = `${width}px`;
+          segThumb.style.transform = `translateX(${left}px)`;
+          segThumb.offsetHeight;
+          segThumb.style.transition = "";
+        } else {
+          segThumb.style.width = `${width}px`;
+          segThumb.style.transform = `translateX(${left}px)`;
         }
       }
 
-      const tabs = document.querySelectorAll(".stage-tab");
-      const panels = document.querySelectorAll(".stage-panel");
-      tabs.forEach(btn => {
-        btn.addEventListener("click", () => {
-          const key = btn.dataset.stage;
-          tabs.forEach(t => t.setAttribute("aria-selected", String(t === btn)));
-          panels.forEach(p => p.classList.toggle("active", p.id === `stage-${key}`));
+      function setStorySlide(idx) {
+        if (idx === activeSlide && slides[idx].classList.contains("active")) return;
+        activeSlide = idx;
+        segBtns.forEach((b, i) => {
+          b.classList.toggle("active", i === idx);
+          b.setAttribute("aria-selected", String(i === idx));
         });
-      });
+        slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+        positionThumb(idx, false);
+        storySegs.forEach((seg, i) => {
+          seg.classList.toggle("done", i < idx);
+          seg.classList.toggle("active", i === idx);
+        });
+      }
 
-      const copyBtn = document.getElementById("copy-sha");
-      copyBtn.addEventListener("click", async () => {
-        const text = document.getElementById("sha-cmd").textContent.trim();
+      segBtns.forEach((btn, idx) => {
+        btn.addEventListener("click", () => setStorySlide(idx));
+      });
+      positionThumb(0, true);
+      window.addEventListener("resize", () => positionThumb(activeSlide, true));
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => positionThumb(activeSlide, true));
+      }
+
+      // 3) 复制 SHA-256 命令并给具体结果气泡反馈
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+      document.getElementById("copy-sha").addEventListener("click", async () => {
+        const cmd = document.getElementById("sha-cmd").textContent.trim();
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(cmd);
           }
-          copyBtn.textContent = "已复制";
-          setTimeout(() => { copyBtn.textContent = "复制校验命令"; }, 1800);
+          showToast("已复制：Get-FileHash SHA256 校验命令");
         } catch {
-          copyBtn.textContent = "请手动复制";
-          setTimeout(() => { copyBtn.textContent = "复制校验命令"; }, 1800);
+          showToast("复制受限，请手动选中命令复制");
         }
       });
+
+      // 4) GSAP ScrollTrigger 滚动叙事 + 顶栏随亮/暗章节精准切换（带减少动态效果分流）
+      if (window.gsap && window.ScrollTrigger) {
+        gsap.registerPlugin(ScrollTrigger);
+        const nav = document.getElementById("global-nav");
+        const mm = gsap.matchMedia();
+
+        mm.add("(prefers-reduced-motion: no-preference)", () => {
+          // 首次进入出场动画（主角大标题先到，其余 50ms 依次跟上）
+          const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+          heroTl
+            .from(".hero-line-inner", { yPercent: 105, opacity: 0, duration: 0.56, stagger: 0.08 })
+            .from(".hero-in", { y: 14, opacity: 0, duration: 0.42, stagger: 0.05 }, "-=0.32")
+            .from("#hero-device", { y: 24, scale: 0.96, opacity: 0, duration: 0.58 }, "-=0.28");
+
+          // 首屏景深（滑动驱动：仅大标题图形层做慢速视差，前景浮窗推近放大，正文与按钮保持完整可读）
+          gsap.timeline({
+            scrollTrigger: {
+              trigger: "#hero",
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.6,
+            },
+          })
+            .to(".hero-title", { y: -32, scale: 0.96, ease: "none" }, 0)
+            .to("#hero-device", { scale: 1.05, y: -26, ease: "none" }, 0)
+            .to("#hero-aura", { scale: 1.24, opacity: 0.72, ease: "none" }, 0);
+
+          // 桌面端固定舞台一镜到底（三镜头随滚动切换，往回滚精确倒放）
+          if (window.innerWidth > 720) {
+            ScrollTrigger.create({
+              trigger: "#story-stage",
+              start: "top top",
+              end: "+=1400",
+              pin: true,
+              scrub: 0.4,
+              onUpdate: (self) => {
+                const p = self.progress;
+                const targetIdx = p < 0.34 ? 0 : p < 0.68 ? 1 : 2;
+                setStorySlide(targetIdx);
+              },
+            });
+          }
+
+          // Apple 纯白宣言逐句亮起（滑动驱动）
+          const clauses = Array.from(document.querySelectorAll(".m-clause"));
+          ScrollTrigger.create({
+            trigger: "#manifesto",
+            start: "top 72%",
+            end: "bottom 56%",
+            scrub: 0.3,
+            onUpdate: (self) => {
+              const litCount = Math.ceil(self.progress * clauses.length);
+              clauses.forEach((el, i) => el.classList.toggle("lit", i < litCount));
+            },
+          });
+
+          // Bento 卡片按阅读顺序一次入场（once: true，往回滚不重播）
+          gsap.from(".bento-card", {
+            y: 30,
+            opacity: 0,
+            duration: 0.62,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: ".bento-grid",
+              start: "top 80%",
+              once: true,
+            },
+          });
+
+          // 核心指标数字滚到目标值（once: true）
+          document.querySelectorAll("[data-count]").forEach(el => {
+            const target = Number(el.dataset.count || 0);
+            const suffix = el.dataset.suffix || "";
+            const obj = { val: Math.max(1, Math.floor(target * 0.62)) };
+            ScrollTrigger.create({
+              trigger: el,
+              start: "top 85%",
+              once: true,
+              onEnter: () => {
+                gsap.to(obj, {
+                  val: target,
+                  duration: 0.85,
+                  ease: "power2.out",
+                  onUpdate: () => { el.textContent = `${Math.round(obj.val)}${suffix}`; },
+                });
+              },
+            });
+          });
+        });
+
+        mm.add("(prefers-reduced-motion: reduce)", () => {
+          document.querySelectorAll(".m-clause").forEach(el => el.classList.add("lit"));
+        });
+
+        // 顶栏亮暗切换必须在 pin 布局创建后注册，确保暗色舞台全程保持深色顶栏、进入纯白宣言才切浅色
+        ScrollTrigger.create({
+          trigger: "#manifesto",
+          start: "top 52px",
+          end: "max",
+          onEnter: () => nav.classList.add("light-nav"),
+          onLeaveBack: () => nav.classList.remove("light-nav"),
+        });
+        ScrollTrigger.refresh();
+      }
     })();
   </script>
 </body>
