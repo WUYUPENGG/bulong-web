@@ -28,19 +28,16 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
 
-      - name: 校验小程序静态逻辑
-        run: node scripts/verify_miniprogram.mjs
-
-      - name: 构建 Astro 官网
-        working-directory: site
+      - name: 构建官网并生成 Pages 发布目录
         run: |
-          npm ci
-          npm run build
+          python3 scripts/package_release.py --version pages
+          mkdir -p _pages_dist
+          unzip -q releases/pages/aramhex-web-site-pages.zip -d _pages_dist
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: _pages_dist
 
   deploy:
     needs: build
