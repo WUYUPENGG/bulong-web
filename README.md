@@ -6,7 +6,6 @@
 
 ```text
 aramhex-web/
-├── .github/workflows/pages.yml   # GitHub Pages 自动构建与发布（含小程序逻辑校验）
 ├── shared/data/                  # 官网与小程序共享的只读数据快照（catalog.json / catalog.js）
 ├── scripts/
 │   ├── sync_from_aramhex.py      # 从 ../aramhex 同步最新 16.23 统计、官方资料与出装知识库
@@ -49,17 +48,35 @@ python3 -m http.server 8765
 # - 小程序预览：http://127.0.0.1:8765/preview/miniprogram.html
 ```
 
-## 双推远端配置（GitHub + NAS GitLab）
+## 远端配置
 
-本仓库已按 `aramhex` 同款规则配置 `origin` 双推：
+`origin` 只指向 GitHub 仓库 `WUYUPENGG/bulong-web`，仓库只保存源码，不在 GitHub 上构建或发布：
 
 ```bash
-git remote set-url --add --push origin https://github.com/WUYUPENGG/aramhex-web.git
-git remote set-url --add --push origin http://oauth2@<NAS 地址>:9980/<用户名>/aramhex-web.git
-git push -u origin main
+git remote -v
+# origin   https://github.com/WUYUPENGG/bulong-web.git (fetch / push)
+# aramhex  https://github.com/WUYUPENGG/aramhex-web.git (fetch / push)   # 旧仓库，仅留作备用
+# aramhex  http://oauth2@<NAS 地址>:9980/<用户名>/aramhex-web.git (push)
 ```
 
-> 首次推送前，需先在 GitHub（`WUYUPENGG/aramhex-web`）与 NAS GitLab（`wuyupeng/aramhex-web`）各自建立空仓库（并开启 GitHub Pages → Source: GitHub Actions）。
+## 本机部署（公网 Nginx 反向代理）
+
+官网静态站和只读数据 API 由 `server/server.mjs` 一起提供，Nginx 负责 HTTPS 终止和转发：
+
+```bash
+# 1. 构建静态站（产物在 site/dist）
+cd site && npm ci && npm run build && cd ..
+
+# 2. 启动服务，只监听本机回环，Nginx 在前面
+HOST=127.0.0.1 PORT=8080 node server/server.mjs
+```
+
+Nginx 侧要点：
+
+- `proxy_pass http://127.0.0.1:8080;`
+- 转发 `Host`、`X-Forwarded-For`、`X-Forwarded-Proto`（服务端按 `X-Forwarded-For` 做限流）
+- `client_max_body_size 12m;`（截图上传上限 10 MB）
+- 上线后把 `miniprogram/config.js` 的 `trial` / `release` 填成公网 HTTPS 域名，并在小程序后台配置 request 合法域名
 
 ## 合规与数据边界
 
