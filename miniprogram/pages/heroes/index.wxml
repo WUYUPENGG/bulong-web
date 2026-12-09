@@ -1,0 +1,87 @@
+<view class="toolbar">
+  <input class="search" placeholder="搜英雄名 / 称号（版本 {{patch}}）" bindinput="onSearch" value="{{query}}" />
+  <scroll-view class="chips-scroll" scroll-x="true" show-scrollbar="{{false}}">
+    <block wx:for="{{roleTabs}}" wx:key="key">
+      <view class="chip {{activeRole === item.key ? 'active' : ''}}" data-role="{{item.key}}" bindtap="onRoleTap">
+        {{item.label}}
+      </view>
+    </block>
+  </scroll-view>
+</view>
+
+<view class="wrap">
+  <view wx:if="{{!heroes.length}}" class="empty">没有匹配的英雄，试试换个关键词或定位。</view>
+  <block wx:for="{{heroes}}" wx:key="id">
+    <view class="hero-row {{item.isTop3 ? 'top3' : ''}}" data-id="{{item.id}}" bindtap="onHeroTap">
+      <view class="hero-left">
+        <view class="rank-box">
+          <view class="rank-num {{item.isTop3 ? 'top' : ''}}">#{{item.rank}}</view>
+          <view class="tier tier-{{item.grade}}">{{item.grade}}</view>
+        </view>
+        <view class="hero-info">
+          <view class="hero-name-line">
+            <text class="hero-name">{{item.name}}</text>
+            <text class="hero-roles">{{item.rolesText}}</text>
+          </view>
+          <view class="hero-core">{{item.coreLine}}</view>
+        </view>
+      </view>
+      <view class="hero-right">
+        <view class="hero-stat">
+          <view class="win-val {{item.winLow ? 'low' : ''}}">{{item.winText}}</view>
+          <view class="games-val">{{item.gamesText}}</view>
+        </view>
+        <text class="chev">›</text>
+      </view>
+    </view>
+  </block>
+</view>
+
+<!-- 英雄详情底部抽屉 -->
+<view wx:if="{{drawerOpen && selected}}" class="drawer-mask" bindtap="closeDrawer">
+  <view class="drawer" catchtap="noop">
+    <view class="drawer-handle"></view>
+    <view class="drawer-head">
+      <view>
+        <view class="drawer-title">{{selected.name}}{{selected.nick ? ' · ' + selected.nick : ''}}</view>
+        <view class="muted">排名 #{{selected.rank}} · {{selected.grade}} · 胜率 {{selected.winText}} · {{selected.gamesText}}</view>
+      </view>
+      <view class="drawer-close" bindtap="closeDrawer">关闭</view>
+    </view>
+
+    <view class="drawer-sec">
+      <view class="drawer-sec-head">
+        <text class="sec-h4">常规核心三件（统计基线）</text>
+        <text class="muted">{{selected.coreWinText ? '三件胜率 ' + selected.coreWinText + ' · ' : ''}}共 {{selected.totalGold}}g</text>
+      </view>
+      <block wx:for="{{selected.coreItems}}" wx:key="id">
+        <view class="sc-item">
+          <view>
+            <view class="sc-name">#{{item.order}} {{item.name}}</view>
+            <view class="sc-meta">{{item.hint}}</view>
+          </view>
+          <view class="sc-right">{{item.priceText}}</view>
+        </view>
+      </block>
+    </view>
+
+    <view class="drawer-sec">
+      <view class="drawer-sec-head">
+        <text class="sec-h4">高胜率增量海克斯（按 Δ 排序）</text>
+        <text class="muted">含单卡胜率与样本量</text>
+      </view>
+      <block wx:for="{{selected.topAugments}}" wx:key="id">
+        <view class="sc-item">
+          <view>
+            <view class="sc-name">
+              {{item.name}}
+              <text class="pill {{item.rarityClass}}" style="margin-left:10rpx;">{{item.rarityLabel}}</text>
+            </view>
+            <view class="sc-meta">单卡胜率 {{item.winText}} · {{item.gamesText}}</view>
+          </view>
+          <view class="sc-right {{item.deltaPositive ? 'delta-pos' : 'delta-neg'}}">{{item.deltaText}}</view>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>

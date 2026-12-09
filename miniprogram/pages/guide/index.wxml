@@ -1,0 +1,37 @@
+<view class="wrap">
+  <view class="card">
+    <view class="card-top">
+      <text class="title">{{meta.app_name}} · Windows 桌面端</text>
+      <text class="pill pill-price">{{meta.release_version}}</text>
+    </view>
+    <view class="desc">
+      纯截屏识别、局内海克斯三选一与商店阶段出装。内置 Patch {{meta.patch}}（{{wanMatches}}万+局 · {{meta.hero_count}} 英雄 · {{meta.augment_count}} 海克斯）。
+    </view>
+    <view class="btn-row">
+      <button class="mp-btn primary" bindtap="copyDownload">复制链接到电脑</button>
+      <button class="mp-btn secondary" bindtap="copyIssues">复制反馈地址</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title" style="margin-bottom:14rpx;">三步使用教程</view>
+    <view class="step-item"><text class="step-idx">1</text><text class="desc">电脑端下载便携 zip 解压运行，游戏设为「无边框」模式。</text></view>
+    <view class="step-item"><text class="step-idx">2</text><text class="desc">选人与海克斯三选一时浮窗自动给出胜率与 Δ 推荐。</text></view>
+    <view class="step-item"><text class="step-idx">3</text><text class="desc">按 P 开商店框选下一件出装，按 Tab 同步敌方核心针对提示。</text></view>
+  </view>
+
+  <view class="card">
+    <view class="title" style="margin-bottom:12rpx;">安全合规边界</view>
+    <view class="check-grid">
+      <block wx:for="{{compliance}}" wx:key="*this">
+        <view class="check-item">✓ {{item}}</view>
+      </block>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title" style="margin-bottom:8rpx;">数据署名与非商用版权声明</view>
+    <view class="desc" style="font-weight:700;">{{meta.data_attribution}}</view>
+    <view class="muted" style="margin-top:8rpx;">{{meta.art_copyright_notice}}</view>
+  </view>
+</view>

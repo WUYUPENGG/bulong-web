@@ -1,0 +1,62 @@
+<view class="toolbar">
+  <input class="search" placeholder="搜装备名或针对场景（如 巨蛇、重伤、无尽）" bindinput="onSearch" value="{{query}}" />
+  <scroll-view class="chips-scroll" scroll-x="true" show-scrollbar="{{false}}">
+    <block wx:for="{{modeTabs}}" wx:key="key">
+      <view class="chip {{mode === item.key ? 'active' : ''}}" data-mode="{{item.key}}" bindtap="onModeTap">
+        {{item.label}}
+      </view>
+    </block>
+  </scroll-view>
+</view>
+
+<view class="wrap">
+  <block wx:if="{{mode === 'scenarios'}}">
+    <view class="rule-note">针对出装均来自独立知识库 · 规则推荐 · 非统计结论</view>
+    <view wx:if="{{!scenarios.length}}" class="empty">没有匹配的针对场景。</view>
+    <block wx:for="{{scenarios}}" wx:key="label">
+      <view class="card">
+        <view class="title" style="margin-bottom:8rpx;">{{item.label}}</view>
+        <view class="desc">{{item.advice}}</view>
+        <block wx:for="{{item.items}}" wx:for-item="it" wx:key="key">
+          <view class="sc-item {{it.isComp ? 'priority' : ''}}">
+            <view>
+              <view class="sc-name">{{it.name}}</view>
+              <view class="sc-meta">{{it.roleLabel}}{{it.note ? ' · ' + it.note : ''}}</view>
+            </view>
+            <view class="sc-right">
+              <text>{{it.priceText}}</text>
+              <text class="stage-tag {{it.isComp ? 'comp' : ''}}">{{it.isComp ? '优先小件' : '成装'}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </block>
+  </block>
+
+  <block wx:elif="{{mode === 'recipes'}}">
+    <view wx:if="{{!recipes.length}}" class="empty">没有匹配的装备。</view>
+    <block wx:for="{{recipes}}" wx:key="id">
+      <view class="card">
+        <view class="card-top">
+          <text class="title">{{item.name}}</text>
+          <text class="pill pill-price">{{item.priceText}}</text>
+        </view>
+        <view class="muted">{{item.recipeText}}</view>
+      </view>
+    </block>
+  </block>
+
+  <block wx:else>
+    <view class="rule-note">避坑提醒 · 规则推荐 · 非统计结论（统计自 {{wanMatches}} 万+局）</view>
+    <view wx:if="{{!traps.length}}" class="empty">当前无匹配避坑装备。</view>
+    <block wx:for="{{traps}}" wx:key="item_id">
+      <view class="card">
+        <view class="card-top">
+          <text class="title">{{item.name}}</text>
+          <text class="pill pill-danger">胜率 {{item.winText}}</text>
+        </view>
+        <view class="desc">售价 {{item.priceText}} · 样本 {{item.gamesText}}。过早裸合会拖慢核心节奏，建议先保留 800g 重伤小件（死刑宣告 / 湮灭宝珠 / 棘刺背心）。</view>
+      </view>
+    </block>
+  </block>
+</view>

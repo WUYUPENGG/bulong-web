@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>游戏 Bug 反馈 · 好哥们布隆</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #fbfbfd;
+      --mist: #f2f6fa;
+      --ice-tint: #e8f3ff;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --ink-3: #64748b;
+      --azure: #007aff;
+      --azure-hover: #0066dc;
+      --good: #16a34a;
+      --danger: #ef4444;
+      --line: rgba(15, 23, 42, 0.09);
+      --font-display: "Outfit", "Noto Serif SC", "Songti SC", serif;
+      --font-sans: "Outfit", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: linear-gradient(180deg, #ebf5ff 0%, #f8fbff 32%, #fbfbfd 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { width: min(860px, calc(100% - 40px)); margin: 0 auto; }
+
+    /* Top Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      height: 54px;
+      background: rgba(251, 251, 253, 0.84);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      width: min(1180px, calc(100% - 48px));
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand img { width: 26px; height: 26px; border-radius: 6px; }
+    .back-link {
+      font-size: 13px; font-weight: 600; color: var(--azure);
+      padding: 6px 14px; border-radius: 999px; background: var(--ice-tint);
+    }
+    .back-link:hover { background: #d8ebff; }
+
+    /* Page Header */
+    .page-head {
+      text-align: center;
+      padding: 56px 0 36px;
+    }
+    .page-head h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 46px);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .page-head p {
+      font-size: 16px;
+      color: var(--ink-2);
+    }
+
+    /* Form Card */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 36px;
+      box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.08);
+      margin-bottom: 64px;
+    }
+    .field { margin-bottom: 24px; }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .req { color: var(--azure); margin-left: 4px; }
+    .hint { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      border: 1.5px solid rgba(15, 23, 42, 0.12);
+      border-radius: 14px;
+      background: var(--canvas);
+      padding: 13px 16px;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .text-input:focus, .select-input:focus, .textarea-input:focus {
+      border-color: var(--azure);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.12);
+    }
+    .textarea-input { min-height: 96px; resize: vertical; line-height: 1.6; }
+
+    /* Category Pills */
+    .cat-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cat-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--mist);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .cat-pill.active {
+      background: var(--azure);
+      color: #fff;
+      border-color: var(--azure);
+    }
+
+    /* Dropzone for In-Game Screenshot */
+    .dropzone {
+      position: relative;
+      border: 2px dashed rgba(0, 122, 255, 0.32);
+      border-radius: 20px;
+      background: linear-gradient(180deg, #f5faff 0%, #f8fbff 100%);
+      padding: 32px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--azure);
+      background: #edf6ff;
+    }
+    .dropzone input[type="file"] { display: none; }
+    .dz-icon {
+      width: 48px; height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      display: grid; place-items: center;
+      font-size: 22px;
+      box-shadow: 0 6px 16px rgba(0, 122, 255, 0.1);
+    }
+    .dz-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .dz-sub { font-size: 12px; color: var(--ink-3); }
+
+    .preview-box {
+      display: none;
+      margin-top: 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #0b101b;
+    }
+    .preview-box.show { display: block; }
+    .preview-box img { width: 100%; max-height: 360px; object-fit: contain; display: block; }
+    .preview-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+    .remove-btn {
+      padding: 4px 10px; border-radius: 8px;
+      background: rgba(239, 68, 68, 0.18); color: #fca5a5;
+      border: none; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Target Repo Box */
+    .repo-box {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--mist);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .custom-repo-row { display: none; gap: 10px; }
+    .custom-repo-row.show { display: grid; grid-template-columns: 1.5fr 1fr; }
+
+    /* Submit Button & Status */
+    .submit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+    }
+    .submit-btn {
+      height: 48px;
+      padding: 0 32px;
+      border-radius: 999px;
+      border: none;
+      background: var(--azure);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 122, 255, 0.25);
+      transition: transform 0.2s var(--ease-apple), background 0.2s ease;
+    }
+    .submit-btn:hover { background: var(--azure-hover); transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .err-msg {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .err-msg.show { display: block; }
+
+    /* Result / API Contract Preview */
+    .result-panel {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 18px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .result-panel.show { display: block; }
+    .result-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 14px; font-weight: 700; color: #4ade80;
+    }
+    .result-json {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #bae6fd;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 14px;
+      border-radius: 12px;
+      max-height: 280px;
+      overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="./v3-fresh.html">
+        <img src="./assets/brand-icon.png" alt="好哥们布隆" />
+        <span>好哥们布隆</span>
+      </a>
+      <a class="back-link" href="./v3-fresh.html">← 返回官网首页</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>游戏 Bug 反馈</h1>
+      <p>遇到识别异常或浮窗错位？留下邮箱并附上游戏内截图，我们第一时间定位修复。</p>
+    </div>
+
+    <form class="form-card" id="bug-form" novalidate>
+      <div class="err-msg" id="err-msg"></div>
+
+      <!-- 1. Email -->
+      <div class="field">
+        <label class="field-label" for="email">
+          <span>联系邮箱<span class="req">*</span></span>
+          <span class="hint">修复完成后通知你</span>
+        </label>
+        <input class="text-input" id="email" name="email" type="email" placeholder="例如：player@example.com" required />
+      </div>
+
+      <!-- Category -->
+      <div class="field">
+        <div class="field-label">
+          <span>问题场景</span>
+          <span class="hint">帮助快速分流定位</span>
+        </div>
+        <div class="cat-row" id="cat-row">
+          <button type="button" class="cat-pill active" data-cat="hex">海克斯三选一</button>
+          <button type="button" class="cat-pill" data-cat="champ_select">选人界面</button>
+          <button type="button" class="cat-pill" data-cat="shop">商店出装</button>
+          <button type="button" class="cat-pill" data-cat="overlay">浮窗位置/HDR</button>
+          <button type="button" class="cat-pill" data-cat="other">其他</button>
+        </div>
+      </div>
+
+      <!-- 2. In-Game Screenshot Upload + Target Repo -->
+      <div class="field">
+        <div class="field-label">
+          <span>游戏内截图<span class="req">*</span></span>
+          <span class="hint">支持拖拽、点击选择或直接 Ctrl+V / Cmd+V 粘贴截图</span>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" />
+          <div class="dz-icon">🖼️</div>
+          <div class="dz-title">点击选择或拖拽游戏内截图到这里</div>
+          <div class="dz-sub">支持 PNG / JPG / WebP，单张不超过 10 MB（建议适当遮挡玩家 ID）</div>
+        </div>
+
+        <div class="preview-box" id="preview-box">
+          <img id="preview-img" alt="游戏内截图预览" />
+          <div class="preview-meta">
+            <span class="mono" id="preview-info">—</span>
+            <button type="button" class="remove-btn" id="remove-img">移除重选</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Target Repository Configuration -->
+      <div class="field">
+        <div class="field-label">
+          <span>截图上传目标仓库</span>
+          <span class="hint">后续对接正式 APP 后端后自动直传</span>
+        </div>
+        <div class="repo-box">
+          <select class="select-input" id="repo-select">
+            <option value="WUYUPENGG/aramhex" data-path="bug-reports/screenshots">好哥们布隆主仓库（WUYUPENGG/aramhex）</option>
+            <option value="wuyupeng/aramhex" data-path="bug-reports/screenshots">NAS GitLab 镜像库（wuyupeng/aramhex）</option>
+            <option value="WUYUPENGG/aramhex-web" data-path="server/bug-reports/screenshots">官网仓库（WUYUPENGG/aramhex-web）</option>
+            <option value="custom" data-path="bug-reports/screenshots">自定义目标仓库（手动填写 owner/repo）</option>
+          </select>
+          <div class="custom-repo-row" id="custom-repo-row">
+            <input class="text-input mono" id="custom-repo" type="text" placeholder="owner/repo，如 WUYUPENGG/my-assets" />
+            <input class="text-input mono" id="custom-path" type="text" value="screenshots/bugs" placeholder="目录路径" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional description -->
+      <div class="field">
+        <label class="field-label" for="desc">
+          <span>补充说明（选填）</span>
+          <span class="hint">比如分辨率、是否开启 HDR 等</span>
+        </label>
+        <textarea class="textarea-input" id="desc" placeholder="简单描述你遇到的情况，例如：2K 屏幕开 HDR 时，海克斯第三张卡没有弹出首选框…"></textarea>
+      </div>
+
+      <div class="submit-row">
+        <span class="hint mono">接口：POST /api/v1/uploads/screenshot → POST /api/v1/bug-reports</span>
+        <button class="submit-btn" id="submit-btn" type="submit">提交 Bug 反馈</button>
+      </div>
+
+      <div class="result-panel" id="result-panel">
+        <div class="result-head">
+          <span id="result-title">✓ 已按标准接口契约生成提交载荷（本地联调模式）</span>
+          <span class="mono" id="result-ticket"></span>
+        </div>
+        <div class="result-json" id="result-json"></div>
+      </div>
+    </form>
+  </main>
+
+  <script type="module">
+    import {
+      BUG_REPORT_API_CONFIG,
+      validateEmail,
+      validateScreenshotFile,
+      buildBugReportPayload,
+      submitBugReport,
+    } from "../shared/contracts/bug-report.js";
+
+    const form = document.getElementById("bug-form");
+    const emailEl = document.getElementById("email");
+    const descEl = document.getElementById("desc");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const previewBox = document.getElementById("preview-box");
+    const previewImg = document.getElementById("preview-img");
+    const previewInfo = document.getElementById("preview-info");
+    const removeBtn = document.getElementById("remove-img");
+    const repoSelect = document.getElementById("repo-select");
+    const customRepoRow = document.getElementById("custom-repo-row");
+    const customRepoEl = document.getElementById("custom-repo");
+    const customPathEl = document.getElementById("custom-path");
+    const errMsg = document.getElementById("err-msg");
+    const resultPanel = document.getElementById("result-panel");
+    const resultTicket = document.getElementById("result-ticket");
+    const resultJson = document.getElementById("result-json");
+    const submitBtn = document.getElementById("submit-btn");
+
+    let selectedCategory = "hex";
+    let selectedFile = null;
+    let imgDim = null;
+
+    function showError(msg) {
+      if (!msg) { errMsg.classList.remove("show"); return; }
+      errMsg.textContent = msg;
+      errMsg.classList.add("show");
+    }
+
+    // Category selection
+    document.getElementById("cat-row").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-pill");
+      if (!btn) return;
+      document.querySelectorAll(".cat-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedCategory = btn.dataset.cat;
+    });
+
+    // Target repo selection
+    repoSelect.addEventListener("change", () => {
+      customRepoRow.classList.toggle("show", repoSelect.value === "custom");
+    });
+
+    // File handling
+    function handleFile(file) {
+      showError("");
+      const check = validateScreenshotFile(file);
+      if (!check.ok) { showError(check.error); return; }
+      selectedFile = file;
+      const url = URL.createObjectURL(file);
+      previewImg.onload = () => {
+        imgDim = `${previewImg.naturalWidth}×${previewImg.naturalHeight}`;
+        const mb = (file.size / 1024 / 1024).toFixed(2);
+        previewInfo.textContent = `${file.name} · ${imgDim} · ${mb} MB`;
+      };
+      previewImg.src = url;
+      previewBox.classList.add("show");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    window.addEventListener("paste", (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+      if (item) handleFile(item.getAsFile());
+    });
+    removeBtn.addEventListener("click", () => {
+      selectedFile = null;
+      fileInput.value = "";
+      previewBox.classList.remove("show");
+    });
+
+    // Submit
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      if (!validateEmail(emailEl.value)) {
+        showError("请填写有效的联系邮箱地址");
+        emailEl.focus();
+        return;
+      }
+      const fileCheck = validateScreenshotFile(selectedFile);
+      if (!fileCheck.ok) {
+        showError(fileCheck.error);
+        return;
+      }
+      let targetRepo = repoSelect.value;
+      let targetPath = repoSelect.selectedOptions[0]?.dataset.path || "screenshots/incoming";
+      if (targetRepo === "custom") {
+        targetRepo = customRepoEl.value.trim();
+        targetPath = customPathEl.value.trim() || "screenshots";
+        if (!targetRepo) {
+          showError("请填写自定义目标仓库（例如 owner/repo）");
+          customRepoEl.focus();
+          return;
+        }
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "提交中…";
+      try {
+        const payload = buildBugReportPayload({
+          email: emailEl.value,
+          category: selectedCategory,
+          description: descEl.value,
+          targetRepo,
+          targetPath,
+          screenshot: {
+            filename: selectedFile.name,
+            mime_type: selectedFile.type,
+            size_bytes: selectedFile.size,
+            dimensions: imgDim,
+          },
+        });
+        const res = await submitBugReport(payload, selectedFile, BUG_REPORT_API_CONFIG);
+        resultTicket.textContent = res.ticket_id || "SUBMITTED";
+        resultJson.textContent = JSON.stringify(res, null, 2);
+        resultPanel.classList.add("show");
+      } catch (err) {
+        showError(err.message || "提交失败，请稍后重试");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "提交 Bug 反馈";
+      }
+    });
+  </script>
+</body>
+</html>

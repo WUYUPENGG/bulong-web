@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>海斗帮手 · 官网与小程序骨架双端预览</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bar: #162033;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --line: rgba(148, 163, 184, 0.20);
+      --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); }
+    .hub-bar {
+      height: 54px;
+      padding: 0 20px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hub-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .hub-title img { width: 26px; height: 26px; border-radius: 6px; }
+    .hub-nav { display: flex; gap: 8px; }
+    .hub-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .hub-btn.active, .hub-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .hub-stage {
+      height: calc(100vh - 54px);
+      display: grid;
+      grid-template-columns: 1fr 414px;
+      gap: 16px;
+      padding: 16px;
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      background: #1e293b;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .pane-head {
+      height: 36px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+    }
+    .pane-head a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    iframe { width: 100%; flex: 1; border: none; background: #ffffff; }
+    @media (max-width: 1080px) {
+      .hub-stage { grid-template-columns: 1fr; height: auto; }
+      .pane { height: 78vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hub-bar">
+    <div class="hub-title">
+      <img src="../site/public/assets/brand-icon.png" alt="海斗帮手" />
+      <span>海斗帮手 · 官网 &amp; 小程序第一期骨架双端预览</span>
+    </div>
+    <div class="hub-nav">
+      <a class="hub-btn active" href="./index.html">双端并排</a>
+      <a class="hub-btn" href="./site.html" target="_blank">单独打开官网</a>
+      <a class="hub-btn" href="./miniprogram.html" target="_blank">单独打开小程序</a>
+    </div>
+  </div>
+  <div class="hub-stage">
+    <div class="pane">
+      <div class="pane-head">
+        <span>官网第一期骨架（Astro 静态站内容模型 · 16.23 实时数据）</span>
+        <a href="./site.html" target="_blank">新窗口打开 ↗</a>
+      </div>
+      <iframe src="./site.html" title="海斗帮手官网预览"></iframe>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <span>只读小程序第一期骨架（390px 移动视口）</span>
+        <a href="./miniprogram.html" target="_blank">新窗口打开 ↗</a>
+      </div>
+      <iframe src="./miniprogram.html" title="海斗帮手小程序预览"></iframe>
+    </div>
+  </div>
+</body>
+</html>

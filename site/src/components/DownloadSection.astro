@@ -1,0 +1,38 @@
+---
+interface Props {
+  releaseVersion: string;
+  releaseUrl: string;
+  issuesUrl: string;
+  staticGenerated: string;
+}
+const { releaseVersion, releaseUrl, issuesUrl, staticGenerated } = Astro.props;
+const shaCmd = `Get-FileHash .\\AramHex-Portable-${releaseVersion}.zip -Algorithm SHA256`;
+---
+
+<section class="download-section" id="download" data-nav="light">
+  <div class="wrap">
+    <div class="dl-box">
+      <div>
+        <h2>海斗帮手 便携版 <span class="mono" style="white-space:nowrap;font-size:0.78em;color:var(--apple-blue-text);">{releaseVersion}</span></h2>
+        <div class="dl-specs">
+          <span>Windows 10/11 64 位</span>
+          <span>免安装解压即用（约 128 MB）</span>
+          <span>官方资料 <span class="mono">{staticGenerated}</span></span>
+        </div>
+        <div class="dl-btns">
+          <a class="btn-apple" href={releaseUrl} target="_blank" rel="noopener">前往 GitHub Release 下载</a>
+          <a class="btn-sec-light" href={issuesUrl} target="_blank" rel="noopener">问题反馈（Issues）</a>
+        </div>
+        <div class="sha-bar">
+          <code class="mono" id="sha-cmd">{shaCmd}</code>
+          <button class="sha-copy" type="button" id="copy-sha">复制</button>
+        </div>
+      </div>
+      <ol class="steps-ol">
+        <li><span class="step-n">1</span><span>下载便携 zip 并解压至任意目录，双击主程序在系统托盘常驻运行。</span></li>
+        <li><span class="step-n">2</span><span>游戏画面设为「无边框」模式，选人与海克斯三选一时自动叠加评分。</span></li>
+        <li><span class="step-n">3</span><span>按 <strong>P</strong> 开商店框选下一件推荐与分类指引，按 <strong>Tab</strong> 同步敌方针对提示。</span></li>
+      </ol>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,4 @@
+{
+  "desc": "允许索引公开只读资料页",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

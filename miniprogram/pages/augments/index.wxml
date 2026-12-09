@@ -1,0 +1,23 @@
+<view class="toolbar">
+  <input class="search" placeholder="搜海克斯名称或效果（如 珠光、歌利亚、双刀）" bindinput="onSearch" value="{{query}}" />
+  <scroll-view class="chips-scroll" scroll-x="true" show-scrollbar="{{false}}">
+    <block wx:for="{{rarTabs}}" wx:key="key">
+      <view class="chip {{activeRar === item.key ? 'active' : ''}}" data-rar="{{item.key}}" bindtap="onRarTap">
+        {{item.label}}
+      </view>
+    </block>
+  </scroll-view>
+</view>
+
+<view class="wrap">
+  <view wx:if="{{!augments.length}}" class="empty">没有匹配的海克斯强化。</view>
+  <block wx:for="{{augments}}" wx:key="id">
+    <view class="card">
+      <view class="card-top">
+        <text class="title">{{item.name}}</text>
+        <text class="pill {{item.rarityClass}}">{{item.rarityLabel}}</text>
+      </view>
+      <view class="desc">{{item.desc}}</view>
+    </view>
+  </block>
+</view>

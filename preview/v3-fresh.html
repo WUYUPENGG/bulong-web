@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>好哥们布隆 · 海克斯大乱斗，一眼选最强</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #fbfbfd;
+      --mist: #f2f6fa;
+      --ice-tint: #e8f3ff;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --ink-3: #64748b;
+      --azure: #007aff;
+      --azure-hover: #0066dc;
+      --line: rgba(15, 23, 42, 0.08);
+
+      /* 1:1 Authentic colors from ../aramhex/lolhex/ui/overlay.py */
+      --ov-bg: rgba(10, 12, 16, 0.86);
+      --ov-bg-shop: rgba(11, 15, 22, 0.9);
+      --ov-best: #5fd38d;    /* QColor(95, 211, 141) */
+      --ov-ok: #62a8ff;      /* QColor(98, 168, 255) */
+      --ov-reroll: #ff7a6b;  /* QColor(255, 122, 107) */
+      --ov-gold: #f0c85a;    /* QColor(240, 200, 90) */
+      --ov-cyan: #38bdf8;    /* QColor(56, 189, 248) */
+      --ov-next: #4ade80;    /* QColor(74, 222, 128) */
+      --ov-rule: #fbbf24;    /* QColor(251, 191, 36) */
+      --ov-text: #e1e4eb;    /* QColor(225, 228, 235) */
+
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+      --font-display: "Outfit", "Noto Serif SC", "Songti SC", Georgia, serif;
+      --font-sans: "Outfit", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+
+    /* Top Frosted Nav */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      height: 54px;
+      background: rgba(251, 251, 253, 0.84);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 26px; height: 26px; border-radius: 6px; }
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 999px;
+      font-weight: 600;
+      transition: transform 0.2s var(--ease-apple), background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.sm { height: 32px; padding: 0 15px; font-size: 13px; }
+    .pill-btn.lg { height: 48px; padding: 0 28px; font-size: 15px; }
+    .pill-btn.primary {
+      background: var(--azure);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.22);
+    }
+    .pill-btn.primary:hover { background: var(--azure-hover); transform: translateY(-1px); }
+    .pill-btn.ghost {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+    .pill-btn.ghost:hover { background: var(--mist); }
+    .pill-btn.soft { background: var(--mist); color: var(--ink); }
+
+    /* Shared Full-Width Apple Chapter Layout */
+    .chapter {
+      padding: 108px 0;
+      text-align: center;
+    }
+    .chapter.hero {
+      padding: 112px 0 96px;
+      background: linear-gradient(180deg, #ebf5ff 0%, #f6faff 48%, #fbfbfd 100%);
+    }
+    .chapter.mist { background: var(--mist); }
+    .chapter-head {
+      max-width: 720px;
+      margin: 0 auto 44px;
+    }
+    .chapter-head h1 {
+      font-family: var(--font-display);
+      font-size: clamp(44px, 5.4vw, 66px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+    }
+    .chapter-head h2 {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4vw, 48px);
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .chapter-head p {
+      font-size: 18px;
+      color: var(--ink-2);
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 22px;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+    }
+    .hero-ctas {
+      display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+      margin: 26px 0 12px;
+    }
+    .hero-note { font-size: 13px; color: var(--ink-3); }
+
+    /* Full-Width Cinematic Stage Shell */
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      border-radius: 26px;
+      background: #0b101b;
+      padding: 14px;
+      box-shadow:
+        0 30px 70px -18px rgba(15, 23, 42, 0.24),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #080c14;
+      cursor: pointer;
+      user-select: none;
+    }
+    .stage-bg, .stage-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.7s var(--ease-apple), transform 0.8s var(--ease-apple), opacity 0.4s ease;
+    }
+    .mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      gap: 2px;
+    }
+    .mode-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      transition: all 0.2s ease;
+    }
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+    }
+    .hex-vp.mode-video .hex-cards-layer,
+    .hex-vp.mode-video .idle-hint,
+    .hex-vp.mode-video .stage-bg { opacity: 0; pointer-events: none; }
+    .hex-vp.mode-video .stage-video { opacity: 1; }
+    .hex-vp:not(.mode-video) .stage-video { opacity: 0; pointer-events: none; }
+
+    /* Bottom Replay & Timeline Bar inside Stage Shell */
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 12px 4px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .stage-replay {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.2s ease;
+    }
+    .stage-replay:hover { background: rgba(255, 255, 255, 0.18); }
+    .stage-steps { display: flex; align-items: center; gap: 12px; }
+    .stage-step { transition: color 0.3s ease; }
+    .stage-step.active { color: #5fd38d; font-weight: 700; }
+
+    /* Under-stage Clean Summary Strip */
+    .stage-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+      text-align: left;
+    }
+    .summary-item {
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .chapter.mist .summary-item { background: var(--surface); }
+    .summary-item strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .summary-item span {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* ============================================================
+       STAGE 1: HEX 3D FLIP + 1:1 AUTHENTIC BadgeLayer OVERLAYS
+       Exact geometry from hex-offer.webp (1280x720)
+       ============================================================ */
+    .hex-vp.is-idle .stage-bg {
+      filter: blur(5px) brightness(0.42);
+      transform: scale(1.025);
+    }
+    .hex-vp.is-flipped .stage-bg {
+      filter: blur(0px) brightness(0.96);
+      transform: scale(1);
+    }
+    .hex-cards-layer {
+      position: absolute;
+      inset: 0;
+      perspective: 1800px;
+    }
+    .hex-slot {
+      position: absolute;
+      top: 17.92%;
+      width: 16.56%;
+      height: 48.61%;
+      transform-style: preserve-3d;
+    }
+    .hex-slot[data-card="0"] { left: 22.50%; }
+    .hex-slot[data-card="1"] { left: 41.72%; }
+    .hex-slot[data-card="2"] { left: 60.86%; }
+
+    .hex-card-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.72s var(--ease-apple);
+      transform: rotateY(0deg);
+    }
+    .hex-vp.is-flipped .hex-slot[data-card="0"] .hex-card-3d { transform: rotateY(180deg); transition-delay: 0ms; }
+    .hex-vp.is-flipped .hex-slot[data-card="1"] .hex-card-3d { transform: rotateY(180deg); transition-delay: 95ms; }
+    .hex-vp.is-flipped .hex-slot[data-card="2"] .hex-card-3d { transform: rotateY(180deg); transition-delay: 190ms; }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+    .card-back {
+      background:
+        radial-gradient(circle at 50% 38%, rgba(167, 139, 250, 0.24), rgba(12, 17, 29, 0.96) 72%),
+        linear-gradient(160deg, #1a243b 0%, #0b1120 100%);
+      border: 2px solid rgba(216, 180, 254, 0.55);
+      box-shadow: inset 0 0 24px rgba(139, 92, 246, 0.18), 0 18px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .card-back-rune {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(233, 213, 255, 0.5);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.25));
+      display: grid; place-items: center;
+      color: #f3e8ff; font-size: 20px;
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.35);
+    }
+    .card-back-txt { font-size: 11px; color: rgba(243, 232, 255, 0.72); letter-spacing: 0.08em; font-weight: 600; }
+
+    /* Seamless pixel-exact crop from real hex-offer.webp */
+    .card-front {
+      transform: rotateY(180deg);
+      background-image: url('./assets/screens/hex-offer.webp');
+      background-repeat: no-repeat;
+      background-size: 603.86% 205.72%;
+    }
+    .hex-slot[data-card="0"] .card-front { background-position: 26.97% 34.87%; }
+    .hex-slot[data-card="1"] .card-front { background-position: 50.00% 34.87%; }
+    .hex-slot[data-card="2"] .card-front { background-position: 72.94% 34.87%; }
+
+    /* 1:1 Authentic PySide6 BadgeLayer Tag:
+       Positioned right above card title (overlapping lower Hex icon inside card!),
+       QColor(10,12,16,215), 6px radius, 2px #5fd38d (best) / 1px #62a8ff (ok) / 1px #ff7a6b (reroll) */
+    .real-hex-badge {
+      position: absolute;
+      left: 50%;
+      top: 25.5%;
+      transform: translateX(-50%) translateY(8px) scale(0.92);
+      width: 92%;
+      padding: 6px 8px 7px;
+      border-radius: 6px;
+      background: var(--ov-bg);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52);
+      transition: opacity 0.34s var(--ease-apple), transform 0.44s var(--ease-spring), border-color 0.28s ease;
+    }
+    .real-hex-badge.reading { border: 1px solid rgba(150, 150, 150, 0.85); }
+    .real-hex-badge.best    { border: 2px solid var(--ov-best); box-shadow: 0 0 18px rgba(95, 211, 141, 0.28), 0 10px 24px rgba(0, 0, 0, 0.55); }
+    .real-hex-badge.ok      { border: 1px solid var(--ov-ok); }
+    .real-hex-badge.reroll  { border: 1px solid var(--ov-reroll); }
+
+    .hex-vp.is-reading .real-hex-badge,
+    .hex-vp.is-detected .real-hex-badge {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .rhb-verdict {
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin-bottom: 2px;
+    }
+    .real-hex-badge.reading .rhb-verdict { color: #a3a8b5; }
+    .real-hex-badge.best    .rhb-verdict { color: var(--ov-best); }
+    .real-hex-badge.ok      .rhb-verdict { color: var(--ov-ok); }
+    .real-hex-badge.reroll  .rhb-verdict { color: var(--ov-reroll); }
+
+    .rhb-line {
+      font-size: clamp(9px, 0.82vw, 11px);
+      color: var(--ov-text);
+      line-height: 1.38;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Idle Hint Pill */
+    .idle-hint {
+      position: absolute;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font-size: 13px; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      pointer-events: none;
+    }
+    .hex-vp.is-flipped .idle-hint { opacity: 0; transform: translateX(-50%) translateY(8px); }
+
+    /* ============================================================
+       STAGE 2: 1:1 AUTHENTIC ChampSelectLayer OVERLAY
+       Exact geometry on champ-select.webp (1280x720)
+       ============================================================ */
+    /* Gold 2px frame around winning card (仙灵女巫 璐璐) */
+    .cs-gold-frame {
+      position: absolute;
+      left: 34.1%; top: 24.5%; width: 14.9%; height: 42.3%;
+      border: 2px solid var(--ov-gold);
+      border-radius: 3px;
+      box-shadow: 0 0 18px rgba(240, 200, 90, 0.35);
+      opacity: 0;
+      transform: scale(1.03);
+      transition: opacity 0.4s var(--ease-apple), transform 0.5s var(--ease-apple);
+    }
+    .cs-card-badge {
+      position: absolute;
+      top: 68.0%;
+      width: 12.8%;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: var(--ov-bg);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s var(--ease-apple), transform 0.48s var(--ease-spring);
+    }
+    .cs-card-badge.lulu {
+      left: 35.15%;
+      border: 2px solid var(--ov-gold);
+    }
+    .cs-card-badge.annie {
+      left: 52.15%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .cs-grade-row {
+      font-size: clamp(11px, 1.1vw, 15px);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .cs-sub-row {
+      font-size: clamp(9px, 0.8vw, 11px);
+      color: #aab0be;
+      margin-top: 1px;
+    }
+
+    /* Bench cyan comp-fill badge directly under bench portrait #3 */
+    .cs-bench-badge {
+      position: absolute;
+      left: 36.2%;
+      top: 8.6%;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--ov-bg);
+      border: 2px solid var(--ov-cyan);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.45s var(--ease-apple) 160ms, transform 0.5s var(--ease-spring) 160ms;
+    }
+    .cs-bench-badge .top { font-size: clamp(10px, 0.85vw, 12px); font-weight: 700; color: var(--ov-best); }
+    .cs-bench-badge .bot { font-size: clamp(9px, 0.78vw, 11px); font-weight: 600; color: var(--ov-cyan); }
+
+    .cs-vp.is-active .cs-gold-frame { opacity: 1; transform: scale(1); }
+    .cs-vp.is-active .cs-card-badge { opacity: 1; transform: translateY(0); }
+    .cs-vp.is-active .cs-card-badge.annie { transition-delay: 80ms; }
+    .cs-vp.is-active .cs-bench-badge { opacity: 1; transform: translateY(0); }
+
+    /* ============================================================
+       STAGE 3: 1:1 AUTHENTIC ShopLayer OVERLAY
+       Exact geometry on shop-stage.webp (1280x720)
+       ============================================================ */
+    .shop-slot-wrap {
+      position: absolute;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 0.4s var(--ease-apple), transform 0.48s var(--ease-spring);
+    }
+    .shop-vp.is-active .shop-slot-wrap { opacity: 1; transform: scale(1); }
+    .shop-vp.is-active .shop-slot-wrap.d2 { transition-delay: 110ms; }
+    .shop-vp.is-active .shop-slot-wrap.d3 { transition-delay: 220ms; }
+
+    .shop-border {
+      width: 100%; height: 100%;
+      border-radius: 4px;
+      border: 2px solid var(--ov-next);
+    }
+    .shop-border.comp { border-color: var(--ov-cyan); }
+    .shop-border.rule { border-color: var(--ov-rule); }
+    .shop-tag {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 2px);
+      transform: translateX(-50%);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--ov-bg-shop);
+      font-size: clamp(9px, 0.78vw, 11px);
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    .shop-tag.next { color: var(--ov-next); }
+    .shop-tag.comp { color: var(--ov-cyan); }
+    .shop-tag.rule { color: var(--ov-rule); }
+
+    /* ============================================================
+       BENTO & DOWNLOAD (Clean Apple Finish)
+       ============================================================ */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 24px;
+      text-align: left;
+    }
+    .b-card {
+      border-radius: 26px;
+      padding: 32px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    .b-card.span-7 { grid-column: span 7; }
+    .b-card.span-5 { grid-column: span 5; }
+    .b-card.ice-grad { background: linear-gradient(145deg, #ffffff 0%, #ebf5ff 100%); }
+    .b-card.obsidian {
+      background: linear-gradient(145deg, #0f172a 0%, #17253e 100%);
+      color: #f8fafc;
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .b-card h3 { font-family: var(--font-display); font-size: 26px; font-weight: 900; letter-spacing: -0.015em; margin-bottom: 6px; }
+    .b-card p { font-size: 15px; color: var(--ink-2); }
+    .b-card.obsidian p { color: #cbd5e1; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-tile { padding: 15px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+    .kpi-val { font-size: 23px; font-weight: 800; }
+    .kpi-val.blue { color: var(--azure); }
+    .kpi-val.prism { color: #7c3aed; }
+    .kpi-lbl { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+    .morph-stage {
+      background: var(--mist); border-radius: 18px; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .morph-frame {
+      height: 74px; width: 240px; border-radius: 12px; background: #fff;
+      border: 2px solid var(--azure); display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--azure);
+      transition: width 0.45s var(--ease-spring);
+    }
+    .morph-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .morph-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #fff; color: var(--ink-2); border: 1px solid var(--line);
+    }
+    .morph-btn.active { background: var(--azure); color: #fff; border-color: var(--azure); }
+
+    .hdr-slider-box {
+      position: relative; height: 84px; border-radius: 16px; overflow: hidden; background: #0f172a;
+    }
+    .hdr-after {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 18px; color: #38bdf8; font-size: 13px; font-weight: 700;
+    }
+    .hdr-before {
+      position: absolute; inset: 0; width: 50%; overflow: hidden;
+      display: flex; align-items: center; padding-left: 18px;
+      background: linear-gradient(135deg, #eef2f6, #dbe4ee);
+      color: #64748b; font-size: 13px; font-weight: 600; border-right: 2px solid #fff; white-space: nowrap;
+    }
+    .hdr-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 3; }
+
+    .trust-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .trust-pill {
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 13px; font-weight: 600; color: #e2e8f0;
+    }
+
+    .dl-card {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 44px; align-items: center;
+      padding: 44px; border-radius: 30px; background: var(--surface);
+      border: 1px solid var(--line); box-shadow: 0 20px 50px -16px rgba(15, 23, 42, 0.08);
+      text-align: left;
+    }
+    .dl-title { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .dl-title img { width: 40px; height: 40px; border-radius: 10px; }
+    .dl-title h2 { font-size: 30px; font-weight: 800; }
+    .ver-badge { padding: 4px 11px; border-radius: 999px; background: var(--ice-tint); color: var(--azure); font-size: 12px; font-weight: 700; }
+    .dl-meta { font-size: 14px; color: var(--ink-2); margin-bottom: 22px; }
+    .dl-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sha-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--mist); border: 1px solid var(--line);
+      font-size: 11px; color: var(--ink-2);
+    }
+    .sha-copy { padding: 6px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+    .steps-card { padding: 28px; border-radius: 22px; background: var(--mist); display: flex; flex-direction: column; gap: 16px; }
+    .step-row { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--ink-2); }
+    .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--azure); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+
+    footer { padding: 36px 0 48px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
+    .foot-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+    .foot-links { display: flex; gap: 20px; color: var(--azure); font-weight: 600; }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .stage-summary, .dl-card { grid-template-columns: 1fr; }
+      .b-card.span-7, .b-card.span-5 { grid-column: span 12; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#">
+        <img src="./assets/brand-icon.png" alt="好哥们布隆" />
+        <span>好哥们布隆</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#hex">海克斯三选一</a>
+        <a href="#champ">选人补位</a>
+        <a href="#shop">商店出装</a>
+        <a href="#experience">全屏体验</a>
+        <a href="./bug-report.html">游戏 Bug 反馈</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill-btn sm soft" href="./miniprogram.html">小程序版</a>
+        <a class="pill-btn sm primary" href="#download">免费下载</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CHAPTER 1: HERO + FULL-WIDTH HEX 3D FLIP STAGE -->
+  <section class="chapter hero" id="hex">
+    <div class="wrap">
+      <div class="chapter-head">
+        <div class="status-chip">
+          <span class="live-dot"></span>
+          <span>16.23 最新版本 · 3585万+ 局真实胜率</span>
+        </div>
+        <h1>好哥们布隆。<br />海克斯大乱斗，一眼选最强。</h1>
+        <p>你的大乱斗开黑搭子。开局翻牌那一秒，评分直接落在卡片标题上方。</p>
+        <div class="hero-ctas">
+          <a class="pill-btn lg primary" href="#download">下载 Windows 便携版</a>
+          <button class="pill-btn lg ghost" id="hero-replay" type="button">重播翻牌演示 ↻</button>
+        </div>
+        <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 开源免费无广告</div>
+      </div>
+
+      <div class="stage-shell">
+        <div class="stage-viewport hex-vp mode-video is-idle" id="hex-vp" title="点击暂停/播放实机视频，或切换 3D 翻牌体验">
+          <video class="stage-video" id="hex-video" src="./assets/videos/hex-offer-demo.mp4" poster="./assets/screens/hex-offer-live.webp" autoplay muted loop playsinline></video>
+          <img class="stage-bg" src="./assets/screens/hex-offer.webp" alt="海克斯三选一 4K 实机画面" />
+
+          <div class="hex-cards-layer">
+            <!-- Card 0: 沃格勒特的巫师帽 -->
+            <div class="hex-slot" data-card="0">
+              <div class="hex-card-3d">
+                <div class="card-face card-back">
+                  <div class="card-back-rune">✦</div>
+                  <div class="card-back-txt">棱彩海克斯</div>
+                </div>
+                <div class="card-face card-front"></div>
+              </div>
+              <!-- 1:1 Authentic PySide6 BadgeLayer -->
+              <div class="real-hex-badge reading" data-verdict="ok" data-label="可选" data-l1="+4.3 · 胜率 59.9%" data-l2="棱彩胜率第18/42 · A级">
+                <div class="rhb-verdict">识别中…</div>
+                <div class="rhb-line">正在读取海克斯</div>
+              </div>
+            </div>
+
+            <!-- Card 1: 巨人杀手 -->
+            <div class="hex-slot" data-card="1">
+              <div class="hex-card-3d">
+                <div class="card-face card-back">
+                  <div class="card-back-rune">✦</div>
+                  <div class="card-back-txt">棱彩海克斯</div>
+                </div>
+                <div class="card-face card-front"></div>
+              </div>
+              <div class="real-hex-badge reading" data-verdict="reroll" data-label="可考虑刷新" data-l1="-1.2 · 胜率 51.4%" data-l2="棱彩胜率第31/42 · B级">
+                <div class="rhb-verdict">识别中…</div>
+                <div class="rhb-line">正在读取海克斯</div>
+              </div>
+            </div>
+
+            <!-- Card 2: 弹跳蜜蜂 (BEST!) -->
+            <div class="hex-slot" data-card="2">
+              <div class="hex-card-3d">
+                <div class="card-face card-back">
+                  <div class="card-back-rune">✦</div>
+                  <div class="card-back-txt">棱彩海克斯</div>
+                </div>
+                <div class="card-face card-front"></div>
+              </div>
+              <div class="real-hex-badge reading" data-verdict="best" data-label="首选" data-l1="+12.7 · 胜率 71.3%" data-l2="棱彩胜率第1/42 · S+级">
+                <div class="rhb-verdict">识别中…</div>
+                <div class="rhb-line">正在读取海克斯</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="idle-hint">✨ 鼠标移入或点击画面，观看海克斯 3D 翻牌与真实浮窗弹出</div>
+        </div>
+
+        <div class="stage-bar">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="mode-switch" id="hex-mode-switch">
+              <button class="mode-btn active" type="button" data-mode="video">真实实机录像</button>
+              <button class="mode-btn" type="button" data-mode="flip">3D 翻牌互动</button>
+            </div>
+            <button class="stage-replay" id="hex-replay-btn" type="button">↻ 重播</button>
+          </div>
+          <div class="stage-steps" id="hex-steps-bar">
+            <span class="stage-step active" id="h-st1">5 秒实机精剪录屏</span>
+            <span>·</span>
+            <span class="stage-step" id="h-st2">自动弹出首选/刷新标签</span>
+            <span>·</span>
+            <span class="stage-step" id="h-st3">右侧完整详情面板</span>
+          </div>
+          <span class="mono" style="color:#5fd38d;">1080p 实机 · 已脱敏</span>
+        </div>
+      </div>
+
+      <div class="stage-summary">
+        <div class="summary-item">
+          <strong>绿框「首选」一眼锁定</strong>
+          <span>首选卡 2px 翡翠绿高亮，可选天蓝、弱卡提示可考虑刷新。</span>
+        </div>
+        <div class="summary-item">
+          <strong>不遮挡技能与刷新键</strong>
+          <span>标签精准贴在海克斯标题上方，鼠标完全穿透，点击零干扰。</span>
+        </div>
+        <div class="summary-item">
+          <strong>实时看排名与胜率增量</strong>
+          <span>直接给出当前英雄在该稀有度里的第几名与胜率表现。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 2: FULL-WIDTH CHAMP SELECT STAGE -->
+  <section class="chapter mist" id="champ">
+    <div class="wrap">
+      <div class="chapter-head">
+        <h2>选人界面，一眼定阵容。</h2>
+        <p>开局双卡自动套金框标出最强选择，备选池缺前排直接青蓝高亮提示补位。</p>
+      </div>
+
+      <div class="stage-shell">
+        <div class="stage-viewport cs-vp" id="cs-vp" title="点击暂停或继续播放选人实机录像">
+          <video class="stage-video" id="cs-video" src="./assets/videos/champ-select-demo.mp4" poster="./assets/screens/champ-select-live.webp" autoplay muted loop playsinline></video>
+        </div>
+
+        <div class="stage-bar">
+          <button class="stage-replay" id="cs-replay-btn" type="button">↻ 从头重播选人实机</button>
+          <span style="color:#cbd5e1;">7 秒精剪选人实机 · 精准裁剪游戏客户端窗口</span>
+          <span class="mono" style="color:#f0c85a;">ID / 聊天栏已脱敏</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3: FULL-WIDTH SHOP STAGE -->
+  <section class="chapter" id="shop">
+    <div class="wrap">
+      <div class="chapter-head">
+        <h2>打开商店，直接看下一件。</h2>
+        <p>紧贴装备图标自动画框：绿框标出下一件核心，青蓝标合成件，金框提示敌方针对装。</p>
+      </div>
+
+      <div class="stage-shell">
+        <div class="stage-viewport shop-vp" id="shop-vp" title="点击暂停或继续播放商店实机录像">
+          <video class="stage-video" id="shop-video" src="./assets/videos/shop-stage-demo.mp4" poster="./assets/screens/shop-stage-live.webp" autoplay muted loop playsinline></video>
+        </div>
+
+        <div class="stage-bar">
+          <button class="stage-replay" id="shop-replay-btn" type="button">↻ 重播开店推荐</button>
+          <span style="color:#cbd5e1;">6 秒实机过渡 · 按 P 打开商店 → 分类指引与绿/青/金装备框自动弹出</span>
+          <span class="mono" style="color:#4ade80;">1080p 实机 · 已脱敏</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4: BENTO EXPERIENCE -->
+  <section class="chapter mist" id="experience">
+    <div class="wrap">
+      <div class="chapter-head">
+        <h2>顺手、清晰、打开就能用。</h2>
+      </div>
+
+      <div class="bento-grid">
+        <div class="b-card span-7 ice-grad">
+          <div>
+            <h3>3585万+ 局真实数据，离线秒出结果。</h3>
+            <p>全英雄胜率与海克斯数据随包内置，不联网也能即刻弹出评分。</p>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-tile"><div class="kpi-val blue mono">3585万+</div><div class="kpi-lbl">对局样本</div></div>
+            <div class="kpi-tile"><div class="kpi-val mono">16.23</div><div class="kpi-lbl">当前版本</div></div>
+            <div class="kpi-tile"><div class="kpi-val mono">173</div><div class="kpi-lbl">全英雄</div></div>
+            <div class="kpi-tile"><div class="kpi-val prism mono">320</div><div class="kpi-lbl">海克斯</div></div>
+          </div>
+        </div>
+
+        <div class="b-card span-5">
+          <div>
+            <h3>什么屏幕都严丝合缝。</h3>
+            <p>点击比例，实时预览不同屏幕的框位自动贴合。</p>
+          </div>
+          <div class="morph-stage">
+            <div class="morph-frame mono" id="morph-frame">21:9 带鱼屏 · 已贴合</div>
+            <div class="morph-pills" id="morph-pills">
+              <button class="morph-btn mono" data-w="184" data-label="16:9 标准屏 · 已贴合">16:9</button>
+              <button class="morph-btn mono" data-w="170" data-label="16:10 笔记本 · 已贴合">16:10</button>
+              <button class="morph-btn mono active" data-w="240" data-label="21:9 带鱼屏 · 已贴合">21:9</button>
+              <button class="morph-btn mono" data-w="296" data-label="32:9 超宽屏 · 已贴合">32:9</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="b-card span-5">
+          <div>
+            <div class="mono" style="font-size:36px;font-weight:800;color:var(--azure);line-height:1.1;margin-bottom:6px;">HDR</div>
+            <h3>开 HDR 画面照样清晰。</h3>
+            <p>左右拖动对比，开启 HDR 不泛白、关店瞬收无残影。</p>
+          </div>
+          <div class="hdr-slider-box">
+            <div class="hdr-after">海斗清晰识别</div>
+            <div class="hdr-before" id="hdr-before">普通泛白画面</div>
+            <input class="hdr-range" id="hdr-range" type="range" min="10" max="90" value="50" aria-label="HDR 对比滑块" />
+          </div>
+        </div>
+
+        <div class="b-card span-7 obsidian">
+          <div>
+            <h3>只看屏幕，不碰游戏。</h3>
+            <p>纯截屏识别，不读游戏、不改文件、零广告零账号，放心开黑。</p>
+          </div>
+          <div class="trust-pills">
+            <span class="trust-pill">纯截屏识别</span>
+            <span class="trust-pill">零广告零账号</span>
+            <span class="trust-pill">开源免费</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: DOWNLOAD -->
+  <section class="chapter" id="download">
+    <div class="wrap">
+      <div class="dl-card">
+        <div>
+          <div class="dl-title">
+            <img src="./assets/brand-icon.png" alt="好哥们布隆" />
+            <h2>好哥们布隆 便携版</h2>
+            <span class="ver-badge mono">v1.3.0-test.14</span>
+          </div>
+          <div class="dl-meta">Windows 10/11 64 位 · 免安装解压即用（约 128 MB）</div>
+          <div class="dl-actions">
+            <a class="pill-btn lg primary" href="https://github.com/WUYUPENGG/aramhex/releases/tag/test.14" target="_blank" rel="noopener">前往 GitHub 下载</a>
+            <a class="pill-btn lg ghost" href="./bug-report.html">游戏 Bug 反馈</a>
+          </div>
+          <div class="sha-row">
+            <code class="mono" id="sha-text">Get-FileHash .\AramHex-Portable-1.3.0-test.14.zip -Algorithm SHA256</code>
+            <button class="sha-copy" id="sha-copy" type="button">复制校验</button>
+          </div>
+        </div>
+
+        <div class="steps-card">
+          <h3>三步快速上手</h3>
+          <div class="step-row"><span class="step-num">1</span><span>解压便携 zip，双击主程序在托盘常驻运行。</span></div>
+          <div class="step-row"><span class="step-num">2</span><span>游戏画面设为「无边框」模式即可自动识别。</span></div>
+          <div class="step-row"><span class="step-num">3</span><span>选人、海克斯翻牌、按 P 开商店自动弹出浮窗。</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-top">
+        <div>数据来源署名：海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0</div>
+        <div class="foot-links">
+          <a href="./bug-report.html">游戏 Bug 反馈</a>
+          <a href="./miniprogram.html">小程序版预览</a>
+          <a href="https://github.com/WUYUPENGG/aramhex" target="_blank" rel="noopener">GitHub 仓库</a>
+        </div>
+      </div>
+      <div>统计数据的 CC BY-NC 4.0 许可不覆盖英雄头像、装备图标等游戏美术资源，其版权属于 Riot Games / 腾讯。</div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. Hex Stage: Real Video + Interactive 3D Flip Mode Switch
+    const hexVp = document.getElementById('hex-vp');
+    const hexVideo = document.getElementById('hex-video');
+    const hexBadges = hexVp.querySelectorAll('.real-hex-badge');
+    const hSt1 = document.getElementById('h-st1');
+    const hSt2 = document.getElementById('h-st2');
+    const hSt3 = document.getElementById('h-st3');
+    let hexTimers = [];
+    let hexMode = 'video';
+
+    function resetBadgesToReading() {
+      hexBadges.forEach(b => {
+        b.className = 'real-hex-badge reading';
+        b.innerHTML = '<div class="rhb-verdict">识别中…</div><div class="rhb-line">正在读取海克斯</div>';
+      });
+    }
+
+    function playHexFlipDemo() {
+      hexTimers.forEach(clearTimeout);
+      hexTimers = [];
+      hexVp.classList.remove('is-flipped', 'is-reading', 'is-detected');
+      hexVp.classList.add('is-idle');
+      resetBadgesToReading();
+      hSt1.textContent = '01 翻开三张卡'; hSt1.classList.add('active');
+      hSt2.textContent = '02 识别中…'; hSt2.classList.remove('active');
+      hSt3.textContent = '03 弹出真实首选框'; hSt3.classList.remove('active');
+
+      hexTimers.push(setTimeout(() => {
+        hexVp.classList.remove('is-idle');
+        hexVp.classList.add('is-flipped');
+      }, 100));
+      hexTimers.push(setTimeout(() => {
+        hexVp.classList.add('is-reading');
+        hSt2.classList.add('active');
+      }, 650));
+      hexTimers.push(setTimeout(() => {
+        hexVp.classList.remove('is-reading');
+        hexVp.classList.add('is-detected');
+        hSt3.classList.add('active');
+        hexBadges.forEach(b => {
+          b.className = 'real-hex-badge ' + b.dataset.verdict;
+          b.innerHTML =
+            '<div class="rhb-verdict">' + b.dataset.label + '</div>' +
+            '<div class="rhb-line mono">' + b.dataset.l1 + '</div>' +
+            '<div class="rhb-line">' + b.dataset.l2 + '</div>';
+        });
+      }, 1150));
+    }
+
+    function setHexMode(mode) {
+      hexMode = mode;
+      document.querySelectorAll('#hex-mode-switch .mode-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      if (mode === 'video') {
+        hexVp.classList.add('mode-video');
+        hSt1.textContent = '02:50 真实对局录屏'; hSt1.classList.add('active');
+        hSt2.textContent = '自动弹出首选/刷新标签'; hSt2.classList.add('active');
+        hSt3.textContent = '右侧完整详情面板'; hSt3.classList.add('active');
+        hexVideo.currentTime = 0;
+        hexVideo.play().catch(() => {});
+      } else {
+        hexVp.classList.remove('mode-video');
+        hexVideo.pause();
+        playHexFlipDemo();
+      }
+    }
+
+    document.getElementById('hex-mode-switch').addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-btn');
+      if (btn) setHexMode(btn.dataset.mode);
+    });
+    hexVp.addEventListener('click', () => {
+      if (hexMode === 'video') {
+        if (hexVideo.paused) hexVideo.play().catch(() => {}); else hexVideo.pause();
+      } else {
+        playHexFlipDemo();
+      }
+    });
+    document.getElementById('hex-replay-btn').addEventListener('click', () => {
+      if (hexMode === 'video') { hexVideo.currentTime = 0; hexVideo.play().catch(() => {}); }
+      else playHexFlipDemo();
+    });
+    document.getElementById('hero-replay').addEventListener('click', () => {
+      hexVp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHexMode('flip');
+    });
+
+    // 2. Real Champ Select Video + Shop Overlay
+    const csVp = document.getElementById('cs-vp');
+    const csVideo = document.getElementById('cs-video');
+    const shopVp = document.getElementById('shop-vp');
+    const shopVideo = document.getElementById('shop-video');
+
+    csVp.addEventListener('click', () => {
+      if (csVideo.paused) csVideo.play().catch(() => {}); else csVideo.pause();
+    });
+    document.getElementById('cs-replay-btn').addEventListener('click', () => {
+      csVideo.currentTime = 0;
+      csVideo.play().catch(() => {});
+    });
+    shopVp.addEventListener('click', () => {
+      if (shopVideo.paused) shopVideo.play().catch(() => {}); else shopVideo.pause();
+    });
+    document.getElementById('shop-replay-btn').addEventListener('click', () => {
+      shopVideo.currentTime = 0;
+      shopVideo.play().catch(() => {});
+    });
+
+    // 3. Aspect Morph + HDR Slider + Copy SHA
+    const morphFrame = document.getElementById('morph-frame');
+    document.getElementById('morph-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.morph-btn');
+      if (!btn) return;
+      document.querySelectorAll('.morph-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      morphFrame.style.width = btn.dataset.w + 'px';
+      morphFrame.textContent = btn.dataset.label;
+    });
+    document.getElementById('hdr-range').addEventListener('input', (e) => {
+      document.getElementById('hdr-before').style.width = e.target.value + '%';
+    });
+    const shaCopy = document.getElementById('sha-copy');
+    shaCopy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(document.getElementById('sha-text').textContent); } catch {}
+      shaCopy.textContent = '已复制 ✓';
+      setTimeout(() => { shaCopy.textContent = '复制校验'; }, 1800);
+    });
+  </script>
+</body>
+</html>

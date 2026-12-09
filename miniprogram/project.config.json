@@ -1,0 +1,13 @@
+{
+  "description": "海斗帮手只读查询型小程序第一期骨架",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true
+  },
+  "compileType": "miniprogram",
+  "projectname": "aramhex-miniprogram",
+  "appid": "touristappid",
+  "libVersion": "3.5.0"
+}

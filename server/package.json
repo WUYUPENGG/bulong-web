@@ -1,0 +1,14 @@
+{
+  "name": "aramhex-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "海斗帮手本地服务：托管官网静态产物 + 只读数据 API（零依赖 Node.js）",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "HOST=0.0.0.0 node server.mjs"
+  }
+}

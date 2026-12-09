@@ -1,0 +1,11 @@
+node_modules/
+dist/
+releases/
+.astro/
+.DS_Store
+shots/
+evidence/
+server/bug-reports/
+*.log
+__pycache__/
+.venv/

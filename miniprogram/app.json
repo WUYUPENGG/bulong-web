@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/heroes/index",
+    "pages/items/index",
+    "pages/augments/index",
+    "pages/guide/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "海斗帮手",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4f7fb"
+  },
+  "tabBar": {
+    "color": "#64748b",
+    "selectedColor": "#1d6fe2",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/heroes/index", "text": "英雄" },
+      { "pagePath": "pages/items/index", "text": "装备" },
+      { "pagePath": "pages/augments/index", "text": "海克斯" },
+      { "pagePath": "pages/guide/index", "text": "桌面端" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

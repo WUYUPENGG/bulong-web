@@ -1,0 +1,110 @@
+---
+interface HeroRow {
+  id: string;
+  name: string;
+  grade: string;
+  win: number | null;
+}
+interface Props {
+  heroes: HeroRow[];
+  totalMatches: number;
+}
+const { heroes, totalMatches } = Astro.props;
+const wan = Math.floor((totalMatches || 8400000) / 10000);
+const byId = new Map(heroes.map((h) => [String(h.id), h]));
+const lulu = byId.get("117");
+const annie = byId.get("1");
+const tahm = byId.get("223");
+---
+
+<section class="story-section" id="story">
+  <div class="story-stage" id="story-stage">
+    <div class="wrap">
+      <div class="story-top">
+        <h2 class="story-title">从选人到成型，<br class="m-br" />一步一实机镜头。</h2>
+        <a class="skip-story" href="#manifesto">跳过动态演示 ↓</a>
+      </div>
+
+      <div class="seg-control" id="seg-control" role="tablist" aria-label="对局三阶段切换">
+        <div class="seg-thumb" id="seg-thumb" aria-hidden="true"></div>
+        <button class="seg-btn active" role="tab" aria-selected="true" data-idx="0">01 选人补位</button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-idx="1">02 海克斯三选一</button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-idx="2">03 商店与针对</button>
+      </div>
+
+      <div class="story-viewport">
+        <!-- 镜头 1：真实选人画面 -->
+        <div class="story-slide active" data-slide="0" role="tabpanel">
+          <div class="slide-copy">
+            <span class="step-pill">镜头 01 · 选人实机画面</span>
+            <h3>谁最强、缺什么，<br />一眼定阵容。</h3>
+            <p>自动识别开局选卡、预选栏与我方 5 人头像，在每个英雄旁标出胜率与 T 级；当队伍缺前排或全 AP 时直接给出高胜率补位建议。</p>
+            <div class="slide-points">
+              <div class="slide-point">
+                <strong>开局双卡对比：</strong>
+                {lulu ? `${lulu.name} ${lulu.grade}（${((lulu.win ?? 0) * 100).toFixed(1)}%）` : "璐璐"} vs {annie ? `${annie.name} ${annie.grade}（${((annie.win ?? 0) * 100).toFixed(1)}%）` : "安妮"}
+              </div>
+              <div class="slide-point">
+                <strong>阵容补位（规则推荐 · 非统计结论）：</strong>
+                {tahm ? `缺前排优先补 ${tahm.name}（${tahm.grade} · ${((tahm.win ?? 0) * 100).toFixed(1)}%）` : "缺前排优先补高胜率坦克"}
+              </div>
+            </div>
+          </div>
+          <div class="screen-showcase">
+            <img src="./assets/screens/champ-select.webp" alt="海斗帮手选人界面实机截屏（已隐私脱敏）" loading="eager" />
+            <div class="screen-hud">
+              <span><strong>海斗帮手浮窗</strong> · 选人卡自动标注胜率与 T 级</span>
+              <span class="hud-pill green">纯截屏 · 已隐私脱敏</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 镜头 2：真实海克斯三选一画面 -->
+        <div class="story-slide" data-slide="1" role="tabpanel">
+          <div class="slide-copy">
+            <span class="step-pill">镜头 02 · 海克斯三选一实机</span>
+            <h3>翻卡即出分，<br />不再临场翻网页。</h3>
+            <p>精准捕捉三选一与四选一标题条，结合 {wan} 万+局贝叶斯平滑胜率增量 Δ 排序，标出首选卡、单卡胜率与样本量，并联动提示出装流派。</p>
+            <div class="slide-points">
+              <div class="slide-point"><strong>4K 实机同帧：</strong>巫师帽 / 巨人杀手 / 弹跳蜜蜂瞬时出分</div>
+              <div class="slide-point"><strong>海克斯 × 出装联动：</strong>法爆流自动高亮影焰、无尽或毁坏仪式</div>
+            </div>
+          </div>
+          <div class="screen-showcase">
+            <img src="./assets/screens/hex-offer.webp" alt="海克斯大乱斗三选一 4K 实机截屏" loading="lazy" />
+            <div class="screen-hud">
+              <span><strong>三选一推荐：</strong>弹跳蜜蜂 <strong style="color:#4ade80;">首选推荐</strong> · 毫秒级无焦点叠加</span>
+              <span class="hud-pill">{wan}万+局统计</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 镜头 3：真实 4K 商店与左下 6 格锁定 -->
+        <div class="story-slide" data-slide="2" role="tabpanel">
+          <div class="slide-copy">
+            <span class="step-pill">镜头 03 · 商店出装与敌方针对</span>
+            <h3>关店锁死成装，<br />按 Tab 实时反制。</h3>
+            <p>融合商店左下 6 格干净装备栏与「关店大件只进不出」锁，阵亡灰屏或主动装冷却永不回退；结合加载页与 Tab 识别，给出 800g 重伤小件与破盾建议。</p>
+            <div class="slide-points">
+              <div class="slide-point"><strong>动态分类导航：</strong>→ 往右切「战士」分类找 #3 无穷饥渴（53.6%）</div>
+              <div class="slide-point"><strong>规则推荐 · 非统计结论：</strong>先出 800g 死刑宣告，避开 40.5% 胜率炼金链锯剑</div>
+            </div>
+          </div>
+          <div class="screen-showcase">
+            <img src="./assets/screens/shop-stage.webp" alt="海克斯大乱斗商店 4K 实机截屏与左下 6 格装备栏" loading="lazy" />
+            <div class="screen-hud">
+              <span><strong>已锁成装：</strong>贪欲九头蛇 · 死亡之舞 → <strong>下一件 #3 无穷饥渴</strong></span>
+              <span class="hud-pill blue">商店左下 6 格融合</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-progress" aria-hidden="true">
+        <div class="story-seg active" data-seg="0"></div>
+        <div class="story-seg" data-seg="1"></div>
+        <div class="story-seg" data-seg="2"></div>
+      </div>
+    </div>
+  </div>
+</section>
