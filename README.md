@@ -59,7 +59,18 @@ git remote -v
 # aramhex  http://oauth2@<NAS 地址>:9980/<用户名>/aramhex-web.git (push)
 ```
 
-## 本机部署（公网 Nginx 反向代理）
+## 部署
+
+### Docker（NAS 打包 + 公网机器转发，正式方案）
+
+```bash
+deploy/scripts/deploy.sh      # 构建 + 启动 + 健康检查，NAS 和本机通用
+```
+
+GitHub → NAS GitLab → NAS Jenkins 构建镜像 → NAS 容器 `web` + `frpc` → 公网 VPS `frps` + Caddy（443，https://www.haidouhub.cn）。
+完整流程、环境变量和排查表见 [`deploy/README.md`](deploy/README.md)。
+
+### 裸机（公网 Nginx 反向代理）
 
 官网静态站和只读数据 API 由 `server/server.mjs` 一起提供，Nginx 负责 HTTPS 终止和转发：
 

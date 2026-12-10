@@ -6,6 +6,7 @@ releases/
 shots/
 evidence/
 server/bug-reports/
+deploy/.env
 *.log
 __pycache__/
 .venv/

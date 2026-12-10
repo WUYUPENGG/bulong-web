@@ -1,0 +1,29 @@
+# NAS 侧 frpc 配置（容器内挂载到 /etc/frp/frpc.toml）
+#
+# frp 支持在配置里读环境变量：{{ .Envs.XXX }}，值来自 deploy/.env，
+# 所以 token、IP 这些不进仓库。
+#
+# 链路：公网 VPS Nginx → VPS 127.0.0.1:<FRP_REMOTE_PORT> → frp 隧道 → NAS 容器 web:8080
+
+serverAddr = "{{ .Envs.FRP_SERVER_ADDR }}"
+serverPort = {{ .Envs.FRP_SERVER_PORT }}
+
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_TOKEN }}"
+
+# frpc → frps 全程 TLS 加密，token 不会裸奔在公网上
+transport.tls.enable = true
+transport.poolCount = 2
+transport.heartbeatInterval = 30
+transport.heartbeatTimeout = 90
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "aramhex-web"
+type = "tcp"
+# 同 compose 网络里的 web 服务名
+localIP = "web"
+localPort = 8080
+remotePort = {{ .Envs.FRP_REMOTE_PORT }}

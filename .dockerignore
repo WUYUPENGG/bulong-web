@@ -1,0 +1,27 @@
+# Docker 构建上下文是仓库根目录（见 deploy/Dockerfile），这里只放行镜像真正用到的文件：
+#   site/（Astro 源码与 public 资源）、server/、shared/data/catalog.json
+.git
+.gitignore
+.DS_Store
+**/.DS_Store
+node_modules
+site/node_modules
+site/dist
+site/.astro
+.astro
+releases
+preview
+miniprogram
+docs
+scripts
+# deploy/ 里只有 frpc.toml 要进镜像（deploy/frpc.Dockerfile），其余几个文件很小，不值得逐个排除；
+# 但 .env 含 frp token，必须挡在构建上下文之外
+deploy/.env*
+server/bug-reports
+shots
+evidence
+*.log
+__pycache__
+.venv
+Jenkinsfile
+README.md

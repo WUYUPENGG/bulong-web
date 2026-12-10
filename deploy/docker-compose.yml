@@ -1,0 +1,69 @@
+name: aramhex-web
+
+# 官网 + 只读数据 API（server/server.mjs，零依赖 Node）
+#
+#   本机验证：  docker compose up -d --build        （只有 web）
+#   NAS 生产：  部署目录的 .env 里设 COMPOSE_PROFILES=tunnel，连同 frpc 一起起
+#
+# 所有 ${VAR} 来自 .env（示例见 deploy/.env.example）：默认读 compose 文件同目录的 deploy/.env，
+# Jenkins 里用 --env-file /var/jenkins_home/aramhex-web.env 指向工作区外的密钥文件。
+
+services:
+  web:
+    image: ${IMAGE:-aramhex-web}:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-alpine}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    container_name: aramhex-web
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-180}
+      UPLOAD_LIMIT_PER_10MIN: ${UPLOAD_LIMIT_PER_10MIN:-10}
+      # 只有前面挂了 Cloudflare 才设 1，否则 cf-connecting-ip 会被客户端伪造、绕过限流
+      TRUST_CF: ${TRUST_CF:-0}
+    ports:
+      # 只给内网/本机调试用。公网流量走 frpc → web:8080（Docker 内网），不经过这个端口。
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-18080}:8080"
+    volumes:
+      # Bug 反馈与截图持久化（容器内 /app/data/bug-reports）
+      - bug-reports:/app/data/bug-reports
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 内网穿透客户端：主动出站连公网 VPS 的 frps，把 web:8080 映射到 VPS 的 127.0.0.1:<FRP_REMOTE_PORT>
+  # 配置烤进镜像（deploy/frpc.Dockerfile），不依赖宿主机 bind mount：NAS 上 Jenkins 是经
+  # /var/run/docker.sock 驱动宿主 Docker 的，Jenkins 工作区里的文件在宿主机上没有对应路径。
+  frpc:
+    image: ${FRPC_IMAGE:-aramhex-frpc}:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/frpc.Dockerfile
+      args:
+        FRPC_BASE: ${FRPC_BASE:-snowdreamtech/frpc:0.64.0-alpine}
+    container_name: aramhex-frpc
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      FRP_SERVER_ADDR: ${FRP_SERVER_ADDR:-}
+      FRP_SERVER_PORT: ${FRP_SERVER_PORT:-7000}
+      FRP_REMOTE_PORT: ${FRP_REMOTE_PORT:-18080}
+      FRP_TOKEN: ${FRP_TOKEN:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  bug-reports:

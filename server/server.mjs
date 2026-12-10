@@ -12,6 +12,7 @@
  *   SITE_DIR   静态站点目录，默认 ../site/dist
  *   DATA_FILE  数据文件，默认 ../shared/data/catalog.json
  *   LOG_LEVEL  info | silent，默认 info
+ *   TRUST_CF   设为 1 时才信任 cf-connecting-ip（仅在 Cloudflare 后面开启），默认只认 X-Forwarded-For
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -574,7 +575,10 @@ export function createAppServer(options = {}) {
 
   const server = http.createServer((req, res) => {
     const started = process.hrtime.bigint();
-    const clientIp = String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+    // 限流按真实客户端 IP：只有明确在 Cloudflare 后面（TRUST_CF=1）才认 cf-connecting-ip，
+    // 否则客户端伪造这个头就能绕过限流。X-Forwarded-For 由前置 Nginx 覆盖写入（取首段）。
+    const forwarded = process.env.TRUST_CF === "1" ? req.headers["cf-connecting-ip"] : req.headers["x-forwarded-for"];
+    const clientIp = String(forwarded || req.socket.remoteAddress || "unknown").split(",")[0].trim();
     res.on("finish", () => {
       const ms = Number(process.hrtime.bigint() - started) / 1e6;
       log(`${clientIp} ${req.method} ${req.url} ${res.statusCode} ${ms.toFixed(1)}ms`);

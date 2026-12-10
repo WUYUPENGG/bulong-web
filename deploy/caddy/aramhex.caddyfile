@@ -1,0 +1,27 @@
+# 公网 VPS 上的 Caddy 站点块：HTTPS 终止 + 反代到 frp 隧道出口（127.0.0.1:18080）
+#
+# 用法：追加到 /etc/caddy/Caddyfile 末尾，然后
+#       caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# Caddy 会自动为 www.haidouhub.cn 申请/续期 Let's Encrypt 证书（TLS-ALPN-01，走 443）。
+# 前提：A 记录指向本机、443 入站放行。
+#
+# 注：全局 auto_https disable_redirects 只关掉了「自动」跳转，下面的 http:// 块是显式的，照常生效。
+
+http://www.haidouhub.cn {
+	redir https://{host}{uri} permanent
+}
+
+www.haidouhub.cn {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	reverse_proxy 127.0.0.1:18080 {
+		# 覆盖而不是追加：上游 server.mjs 按 X-Forwarded-For 首段做限流，
+		# Caddy 默认会把客户端 IP 追加到已有的 XFF 后面，伪造首段就能绕过限流
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+	}
+
+	# 上游 server.mjs 已经做了 gzip / ETag / 304 / 静态资源缓存头，这里不用再压
+}
