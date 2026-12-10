@@ -24,6 +24,9 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-180}
       UPLOAD_LIMIT_PER_10MIN: ${UPLOAD_LIMIT_PER_10MIN:-10}
+      # 安装包直链：单连接限速（KB/s，0 = 不限速）与单 IP 并发连接上限
+      DOWNLOAD_RATE_KBPS: ${DOWNLOAD_RATE_KBPS:-0}
+      DOWNLOAD_MAX_PER_IP: ${DOWNLOAD_MAX_PER_IP:-4}
       # 只有前面挂了 Cloudflare 才设 1，否则 cf-connecting-ip 会被客户端伪造、绕过限流
       TRUST_CF: ${TRUST_CF:-0}
     ports:
@@ -32,6 +35,9 @@ services:
     volumes:
       # Bug 反馈与截图持久化（容器内 /app/data/bug-reports）
       - bug-reports:/app/data/bug-reports
+      # 安装包（容器内 /app/data/releases）：用 scripts/publish_release.sh 往里放文件，
+      # 官网通过 /download/<文件> 直链下载。发新包不需要重新构建镜像
+      - releases:/app/data/releases
     logging:
       driver: json-file
       options:
@@ -67,3 +73,4 @@ services:
 
 volumes:
   bug-reports:
+  releases:

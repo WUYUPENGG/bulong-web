@@ -18,6 +18,8 @@ scripts
 # 但 .env 含 frp token，必须挡在构建上下文之外
 deploy/.env*
 server/bug-reports
+# 安装包不进镜像：发新包只需要往 releases 命名卷里拷文件，不用重新构建
+server/releases
 shots
 evidence
 *.log

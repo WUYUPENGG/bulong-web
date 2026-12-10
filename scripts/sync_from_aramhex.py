@@ -2,13 +2,20 @@
 """从桌面端 aramhex 仓库同步只读公开数据到 shared/data/ 与 miniprogram/utils/。
 
 仅导出纯只读统计数据、官方名称/合成路径与独立出装知识库，不包含任何凭据、用户数据或第三方版权贴图。
+
+版本与下载信息从桌面端仓库的 git 标签推导（test.N → 1.3.0-test.N → AramHex-Portable-<版本>.zip），
+也可以用 --release-tag 显式指定。站点自己的字段（备案号）会从现有 catalog.json 里保留。
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
+
+# 官网/小程序自己的字段，不来自桌面端：重新同步时从现有 catalog.json 里原样带过来
+SITE_ONLY_META_KEYS = ("icp_beian", "psb_beian")
 
 
 def rank_grade(rank: int | None, total: int | None) -> str:
@@ -26,7 +33,82 @@ def rank_grade(rank: int | None, total: int | None) -> str:
     return "T4"
 
 
-def export_catalog(source_root: Path, dest_root: Path) -> dict:
+def list_test_tags(source_root: Path) -> list[str]:
+    """读桌面端仓库的标签（refs/tags 与 packed-refs），不调用 git 可执行文件。
+
+    不走 `git tag`：这台 Mac 的 python3 是 x86_64（Rosetta），它拉起的 git 走 xcrun 时
+    找不到 x86_64 的 libxcrun，会直接失败。直接读 .git 目录没有这个坑。
+    """
+    git_dir = source_root / ".git"
+    if git_dir.is_file():  # worktree / 子模块：.git 是个指向真实目录的文件
+        try:
+            pointer = git_dir.read_text("utf-8").strip()
+            if pointer.startswith("gitdir:"):
+                git_dir = (source_root / pointer.split(":", 1)[1].strip()).resolve()
+        except OSError:
+            return []
+
+    tags: set[str] = set()
+    refs = git_dir / "refs" / "tags"
+    if refs.is_dir():
+        tags.update(p.name for p in refs.iterdir() if p.is_file())
+    packed = git_dir / "packed-refs"
+    if packed.is_file():
+        try:
+            for line in packed.read_text("utf-8", "replace").splitlines():
+                if not line or line.startswith("#") or line.startswith("^"):
+                    continue
+                parts = line.split()
+                if len(parts) == 2 and parts[1].startswith("refs/tags/"):
+                    tags.add(parts[1][len("refs/tags/"):])
+        except OSError:
+            pass
+
+    def tag_order(t: str) -> int:
+        tail = t.rsplit(".", 1)[-1]
+        return int(tail) if tail.isdigit() else 0
+
+    return sorted((t for t in tags if t.startswith("test.")), key=tag_order)
+
+
+def detect_release(source_root: Path, tag: str | None) -> dict:
+    """推导当前测试包的版本号、产物名与下载入口。
+
+    版本号规则见桌面端 lolhex/__init__.py（基础版本 + "-" + 测试标签），
+    产物命名见桌面端 packaging/package.ps1（AramHex-Portable-<版本>.zip）。
+    """
+    if not tag:
+        tags = list_test_tags(source_root)
+        tag = tags[-1] if tags else ""
+    if not tag:
+        raise SystemExit("没找到 test.* 标签，请用 --release-tag test.N 显式指定")
+
+    base = "1.3.0"
+    try:
+        m = re.search(r'^__version__\s*=\s*"([^"]+)"', (source_root / "lolhex" / "__init__.py").read_text("utf-8"), re.M)
+        if m:
+            base = m.group(1)
+    except OSError:
+        pass
+
+    version = f"{base}-{tag}"
+    asset = f"AramHex-Portable-{version}.zip"
+    release_url = f"https://github.com/WUYUPENGG/aramhex/releases/tag/{tag}"
+    return {
+        "release_version": version,
+        "release_tag": tag,
+        "release_url": release_url,
+        # url 是官网同域直链（由 NAS 上的容器直接从 releases 卷发文件，不走 GitHub）；
+        # github_url 是直链不可用时的备用地址。文件大小与 SHA-256 由页面运行时从 /api/releases 取。
+        "download": {
+            "file": asset,
+            "url": f"/download/{asset}",
+            "github_url": f"https://github.com/WUYUPENGG/aramhex/releases/download/{tag}/{asset}",
+        },
+    }
+
+
+def export_catalog(source_root: Path, dest_root: Path, release_tag: str | None = None) -> dict:
     data_dir = source_root / "lolhex" / "data"
     bundled = data_dir / "bundled"
 
@@ -155,14 +237,21 @@ def export_catalog(source_root: Path, dest_root: Path) -> dict:
         })
     aug_rows.sort(key=lambda x: (rarity_order.get(x["rarity"], 9), x["name"]))
 
-    catalog = {
-        "schema_version": 1,
-        "meta": {
-            "app_name": "海斗帮手",
-            "tagline": "纯截屏识别的海克斯大乱斗桌面助手，选人、三选一、商店阶段出装全程辅助",
-            "release_version": "1.3.0-test.14",
-            "release_tag": "test.14",
-            "release_url": "https://github.com/WUYUPENGG/aramhex/releases/tag/test.14",
+    release = detect_release(source_root, release_tag)
+
+    # 站点自己的字段（备案号等）不在桌面端仓库里，重新同步时从现有 catalog.json 原样带过来
+    existing_meta: dict = {}
+    existing_file = dest_root / "shared" / "data" / "catalog.json"
+    if existing_file.exists():
+        try:
+            existing_meta = json.loads(existing_file.read_text("utf-8")).get("meta") or {}
+        except (OSError, ValueError):
+            existing_meta = {}
+
+    meta = {
+            "app_name": "好哥们布隆",
+            "tagline": "画面识别为主的海克斯大乱斗桌面助手：选人补位、海克斯三选一、商店出装、双方阵容分析全程辅助",
+            **release,
             "releases_url": "https://github.com/WUYUPENGG/aramhex/releases",
             "repo_url": "https://github.com/WUYUPENGG/aramhex",
             "issues_url": "https://github.com/WUYUPENGG/aramhex/issues",
@@ -176,15 +265,29 @@ def export_catalog(source_root: Path, dest_root: Path) -> dict:
             "item_count": len(item_rows),
             "data_attribution": "海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0",
             "art_copyright_notice": "统计数据的 CC BY-NC 4.0 许可不覆盖英雄头像、装备图标等游戏美术资源，其版权属于 Riot Games / 腾讯；本站点与小程序仅展示非商用统计数据与规则知识。",
-        },
+            # 备案号：官网页脚显示并链接到工信部 / 公安部查询页，留空则不显示。
+            # 陕ICP备2026037534号：2026-12-10 审核通过（主体：吴玉鹏）。公安联网备案办下来后填 psb_beian。
+            "icp_beian": "陕ICP备2026037534号",
+            "psb_beian": "",
+    }
+    for key in SITE_ONLY_META_KEYS:
+        if existing_meta.get(key):
+            meta[key] = existing_meta[key]
+
+    catalog = {
+        "schema_version": 1,
+        "meta": meta,
+        # 与桌面端 test.34 的实际行为对齐（依据：lolhex/lcu_readonly.py、lolhex/live_client.py、
+        # lolhex/vision/window.py、PRIVACY.md）。改之前这里写的是「不连接 LCU、不访问 2999」，已不成立。
         "compliance": [
-            "不连接 LCU 客户端接口",
-            "不访问本地 2999 实时数据端口",
+            "不向游戏客户端写入任何数据（没有任何 LCU 写操作）",
             "不读取游戏进程内存",
-            "不注入游戏进程或 DLL",
+            "不向游戏进程注入代码或 DLL",
             "不模拟任何键盘或鼠标输入",
-            "不默认上传玩家或队友 ID",
-            "无广告、无付费墙、纯非商用",
+            "本机 LCU 只读查战绩（仅 4 个 GET 接口）：默认开启，可在设置里一键关闭",
+            "本机 2999 局内面板只读查询（仅 2 个公开接口）：默认开启，可在设置里一键关闭",
+            "默认带随机匿名编号访问官网，可在设置里关闭；排查问题时可上传脱敏日志",
+            "无广告、无需注册登录；统计数据 CC BY-NC 4.0，仅限非商用",
         ],
         "heroes": hero_rows,
         "items": item_rows,
@@ -214,13 +317,14 @@ def export_catalog(source_root: Path, dest_root: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="从 aramhex 导出官网与小程序共享只读数据")
     parser.add_argument("--source", default="../aramhex", help="aramhex 仓库路径")
+    parser.add_argument("--release-tag", default=None, help="发布标签（默认取桌面端仓库最新的 test.* 标签）")
     args = parser.parse_args()
     dest_root = Path(__file__).resolve().parent.parent
     src_root = (dest_root / args.source).resolve()
-    cat = export_catalog(src_root, dest_root)
+    cat = export_catalog(src_root, dest_root, args.release_tag)
     m = cat["meta"]
     print(
-        f"导出完成：patch {m['patch']} (seq {m['dataset_seq']}) · "
+        f"导出完成：{m['release_version']} · patch {m['patch']} (seq {m['dataset_seq']}) · "
         f"{m['hero_count']} 英雄 · {m['item_count']} 装备 · {m['augment_count']} 海克斯 · "
         f"{m['total_matches']:,} 场统计"
     )

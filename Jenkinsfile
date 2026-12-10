@@ -5,7 +5,8 @@
 //   仓库  http://192.168.31.159:9980/wuyupeng/aramhex-web.git
 //   凭据  gitlab-http-creds
 //   分支  main，脚本路径 Jenkinsfile
-//   触发  SCM 轮询 H/5 * * * *（作业配置里设了，下面 triggers 再声明一次，Jenkins 会合并）
+//   触发  GitLab webhook（主）：http://192.168.31.159:8080/project/aramhex-web，推送即构建
+//         SCM 轮询 H/5 * * * *（兜底）：第一次成功构建之后才会真正比对远端
 //
 // 源码从 NAS GitLab 拉而不是 GitHub：NAS 到 github.com 极慢（桌面端仓库实测 17KB/s），
 // 从局域网 GitLab 拉是秒级。GitHub 仍是主仓库，用 scripts/sync_gitlab.sh 推过来。
@@ -78,8 +79,15 @@ pipeline {
             '''
         }
         always {
-            sh 'docker image prune -f --filter "dangling=true" || true'
-            sh 'rm -f .prev-image || true'
+            sh '''
+                # 只清本作业自己的旧镜像：每个仓库保留最近 3 个 tag（回滚用），不动 NAS 上别的镜像
+                for repo in aramhex-web aramhex-frpc; do
+                    docker images --format '{{.Repository}}:{{.Tag}}' "$repo" \
+                        | grep -E "^$repo:[0-9]+$" | sort -t: -k2 -n | head -n -3 \
+                        | xargs -r docker image rm >/dev/null 2>&1 || true
+                done
+                rm -f .prev-image || true
+            '''
         }
     }
 }

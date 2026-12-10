@@ -5,7 +5,7 @@
       <text class="pill pill-price">{{meta.release_version}}</text>
     </view>
     <view class="desc">
-      纯截屏识别、局内海克斯三选一与商店阶段出装。内置 Patch {{meta.patch}}（{{wanMatches}}万+局 · {{meta.hero_count}} 英雄 · {{meta.augment_count}} 海克斯）。
+      画面识别为主：选人补位、海克斯三选一、商店出装与双方阵容分析。内置 Patch {{meta.patch}}（{{wanMatches}}万+局 · {{meta.hero_count}} 英雄 · {{meta.augment_count}} 海克斯）。
     </view>
     <view class="btn-row">
       <button class="mp-btn primary" bindtap="copyDownload">复制链接到电脑</button>

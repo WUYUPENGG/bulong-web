@@ -105,8 +105,16 @@ if (!String(guide.data.meta.data_attribution || "").includes("CC BY-NC 4.0")) {
   throw new Error("missing CC BY-NC 4.0 attribution");
 }
 guide.copyDownload();
-if (!String(lastClipboard || "").includes("test.14") || !lastToast) {
-  throw new Error("copyDownload did not set clipboard & toast");
+if (!lastToast) {
+  throw new Error("copyDownload did not show toast");
+}
+// 复制的是官网安装包直链（apiBase + /download/<文件>），不是 GitHub Release 页
+const expectedDownload = `${guide.data.meta.download.url}`;
+if (!String(lastClipboard || "").endsWith(expectedDownload) || !/\/download\/AramHex-Portable-[\w.-]+\.zip$/.test(String(lastClipboard))) {
+  throw new Error(`copyDownload clipboard is not the direct download link: ${lastClipboard}`);
+}
+if (!/\/releases\/tag\/test\.\d+$/.test(String(guide.data.meta.release_url || ""))) {
+  throw new Error(`release_url is not a test.N release: ${guide.data.meta.release_url}`);
 }
 
 console.log(

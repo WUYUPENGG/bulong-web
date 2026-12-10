@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""一键构建并打包海斗帮手官网（Astro 静态包）与微信小程序源码包，输出 SHA256SUMS.txt 与清单。
+"""一键构建并打包好哥们布隆官网（Astro 静态包）与微信小程序源码包，输出 SHA256SUMS.txt 与清单。
 
 用法：
   python3 scripts/package_release.py --version v0.1.0

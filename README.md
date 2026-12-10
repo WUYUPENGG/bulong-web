@@ -1,6 +1,6 @@
 # 海斗帮手 · 官网与小程序独立仓库 (`aramhex-web`)
 
-本仓库独立承载 **海斗帮手（AramHex）** 的苹果官网风 Astro 静态站点（`site/`）与只读查询型微信小程序（`miniprogram/`），与 PySide6 桌面端仓库（`../aramhex`）完全解耦，仅共享只读数据协议与内容模型。
+本仓库独立承载 **好哥们布隆（AramHex）** 的苹果官网风 Astro 静态站点（`site/`）与只读查询型微信小程序（`miniprogram/`），与 PySide6 桌面端仓库（`../aramhex`）完全解耦，仅共享只读数据协议与内容模型。
 
 ## 目录结构
 
@@ -8,7 +8,9 @@
 aramhex-web/
 ├── shared/data/                  # 官网与小程序共享的只读数据快照（catalog.json / catalog.js）
 ├── scripts/
-│   ├── sync_from_aramhex.py      # 从 ../aramhex 同步最新 16.23 统计、官方资料与出装知识库
+│   ├── sync_from_aramhex.py      # 从 ../aramhex 同步最新 16.23 统计、官方资料与出装知识库（版本号取 test.* 标签）
+│   ├── publish_release.sh        # 桌面端安装包下载 + 校验 + 放进 NAS 的 releases 卷，官网直链下载
+│   ├── make_brand_icons.py       # 从一张方形原图生成 favicon / apple-touch-icon / 各尺寸品牌图标
 │   └── verify_miniprogram.mjs    # 离线自动化校验小程序 JSON / WXML 与 4 个页面交互逻辑
 ├── site/                         # 苹果官网风 Astro 静态站（GSAP ScrollTrigger + Lenis + 4K 实机图）
 │   ├── astro.config.mjs
@@ -46,7 +48,13 @@ python3 -m http.server 8765
 # - 双端总览：http://127.0.0.1:8765/preview/index.html
 # - 官网预览：http://127.0.0.1:8765/preview/site.html
 # - 小程序预览：http://127.0.0.1:8765/preview/miniprogram.html
+
+# 5. 发布桌面端安装包到 NAS（官网 /download 直链，不走 GitHub）
+scripts/publish_release.sh            # 自动取 ../aramhex 最新的 test.* 标签
+scripts/publish_release.sh test.34 --fetch-only   # 只下载 + 校验到本地
 ```
+
+`preview/` 是旧的本地预览页，不会跟着 `site/` 一起更新；看最新效果用 `cd site && npm run dev`。
 
 ## 远端配置
 
@@ -91,7 +99,11 @@ Nginx 侧要点：
 
 ## 合规与数据边界
 
-- **纯截屏、不碰客户端**：不连接 LCU、不访问 2999 端口、不读游戏内存、不注入、不模拟键鼠。
-- **零账号零广告**：第一期全只读，不引入登录、不默认上传用户或队友数据、不加广告与商用功能；实机展示图已对玩家 ID / 聊天栏做隐私脱敏。
-- **统计数据署名**：海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0。
+口径与桌面端 `test.34` 的实际行为对齐（依据：`../aramhex/lolhex/lcu_readonly.py`、`live_client.py`、`vision/window.py`、`PRIVACY.md`）。
+
+- **不写客户端**：以画面识别为主（文字 OCR + 图标比对）；不读游戏进程内存、不注入、不模拟键鼠、不做任何 LCU 写操作。
+- **两项可关的本机只读查询**：LCU 查自己和队友战绩（4 个 GET 接口）、2999 读局内面板（2 个公开接口），默认开启，可在设置里一键关闭。官网文案和 catalog 的 `compliance` 都按这个口径写。
+- **无广告、无需注册登录**：默认带随机匿名编号访问官网（可关），排查问题时可上传脱敏日志；实机展示图已对玩家 ID / 聊天栏做隐私脱敏。
+- **不做「不封号」承诺**：是否被处罚由游戏运营方决定，官网只写「不向游戏客户端写入任何数据」。
+- **统计数据署名**：海克斯大乱斗统计数据（github.com/czgreat/aramhex-data），CC BY-NC 4.0，仅限非商用。
 - **游戏美术声明**：CC BY-NC 4.0 不覆盖英雄头像、装备图标等游戏美术资源，其版权归 Riot Games / 腾讯所有。

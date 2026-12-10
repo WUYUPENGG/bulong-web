@@ -3,7 +3,10 @@ import catalog from "../../../shared/data/catalog.json";
 
 const m = catalog.meta;
 const wan = Math.floor((m.total_matches || 35850000) / 10000);
-const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algorithm SHA256`;
+// 直链文件名与地址由 scripts/sync_from_aramhex.py 从桌面端仓库的标签推导；
+// 大小与 SHA-256 页面运行时从 /api/releases 取（安装包放在 NAS 的 releases 卷里，不在镜像里）
+const dl = m.download;
+const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -12,7 +15,11 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>好哥们布隆 · 海克斯大乱斗，一眼选最强</title>
   <meta name="description" content={m.tagline} />
-  <link rel="icon" type="image/png" href="/assets/brand-icon.png" />
+  <meta name="theme-color" content="#070a10" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="256x256" href="/assets/brand-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
   <style>
     :root {
       --canvas: #070a10;
@@ -526,6 +533,7 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
       display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
     }
     .b-card.span-7 { grid-column: span 7; }
+    .b-card.span-6 { grid-column: span 6; }
     .b-card.span-5 { grid-column: span 5; }
     .b-card.span-12 { grid-column: span 12; }
     .b-card.ice-grad { background: linear-gradient(145deg, #111827 0%, #0f213b 100%); border-color: rgba(56, 189, 248, 0.18); }
@@ -562,6 +570,58 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
     .trust-pills { display: flex; gap: 10px; flex-wrap: wrap; }
     .trust-pill { padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 13px; font-weight: 600; color: #e2e8f0; }
 
+    /* 阵容分析示意：纯结构示意，不放英雄头像等游戏美术资源 */
+    .lineup-board {
+      padding: 28px; border-radius: 26px; background: var(--surface); border: 1px solid var(--line);
+      box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55); text-align: left;
+    }
+    .lineup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .lineup-title { font-family: var(--font-display); font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lineup-tag { font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+    .lineup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .lineup-side h4 { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: var(--ink-2); margin-bottom: 10px; }
+    .side-note { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); margin-left: 6px; }
+    .lineup-row {
+      display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; margin-bottom: 8px;
+      border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+      transition: border-color 0.25s var(--ease-snappy), box-shadow 0.25s var(--ease-snappy);
+    }
+    .role-chip { flex-shrink: 0; width: 44px; text-align: center; font-size: 12px; font-weight: 700; padding: 3px 0; border-radius: 7px; background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
+    .lineup-side.ally .role-chip { background: rgba(52, 211, 153, 0.14); color: #a7f3d0; }
+    .lineup-side.enemy .role-chip { background: rgba(255, 122, 107, 0.14); color: #fca5a5; }
+    .slot-bar { flex: 1; min-width: 48px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+    .slot-bar i { display: block; height: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.22); }
+    /* 装备与「优势核心」只在「局中 · 按 Tab」阶段出现 */
+    .row-items, .core-flag { display: none; }
+    .lineup-board.is-tab .row-items { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .item-chip { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 7px; white-space: nowrap; background: rgba(240, 200, 90, 0.14); color: var(--amber); border: 1px solid rgba(240, 200, 90, 0.3); }
+    .core-flag { font-size: 11px; font-weight: 800; color: #fca5a5; white-space: nowrap; }
+    .lineup-board.is-tab .lineup-row.is-core { border-color: rgba(255, 122, 107, 0.6); box-shadow: 0 0 0 1px rgba(255, 122, 107, 0.25); }
+    .lineup-board.is-tab .lineup-row.is-core .core-flag { display: inline; }
+    .lineup-verdict {
+      margin-top: 18px; padding: 16px 18px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0.04)); border: 1px solid var(--accent-border);
+    }
+    .verdict-line { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .verdict-sub { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+    .verdict-rule { display: inline-block; margin-top: 10px; font-size: 11px; font-weight: 700; color: #a7f3d0; border: 1px solid var(--accent-border); border-radius: 6px; padding: 2px 8px; }
+
+    /* 更多新功能 */
+    .more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: left; }
+    .m-card { border-radius: 22px; padding: 26px; background: var(--surface); border: 1px solid var(--line); }
+    .m-card h3 { font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px; }
+    .m-card p { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+
+    /* 章节内的新功能卡片（海克斯三选一 / 选人补位 / 商店出装各自带一条） */
+    .feature-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; padding-bottom: 64px; text-align: left; }
+    .wrap.has-features .caption-strip { padding-bottom: 28px; }
+    .new-chip { display: inline-block; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #a7f3d0; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 6px; padding: 2px 8px; }
+    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .tag-pill { font-size: 12px; font-weight: 600; color: var(--ink-2); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+    .sub-head { max-width: 860px; margin: 0 auto 36px; padding: 72px 24px 0; text-align: center; }
+    .sub-head h3 { font-family: var(--font-display); font-size: clamp(24px, 2.8vw, 36px); font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; margin-bottom: 12px; -webkit-text-stroke: 0.5px currentColor; }
+    .sub-head p { font-size: clamp(15px, 1.3vw, 18px); font-weight: 600; color: var(--ink-2); line-height: 1.5; }
+
     .dl-card {
       display: grid; grid-template-columns: 1.25fr 1fr; gap: 44px; align-items: center;
       padding: 44px; border-radius: 30px; background: var(--surface); border: 1px solid var(--line);
@@ -578,7 +638,10 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
       padding: 10px 12px 10px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
       font-size: 11px; color: var(--ink-2);
     }
-    .sha-copy { padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink); }
+    .sha-copy { padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink); flex-shrink: 0; }
+    .sha-row + .sha-row { margin-top: 8px; }
+    .sha-row code { overflow-wrap: anywhere; }
+    .dl-note { margin-top: 12px; font-size: 12px; color: var(--ink-3); }
     .steps-card { padding: 28px; border-radius: 22px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
     .step-row { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--ink-2); }
     .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); border: 1px solid var(--accent-border); color: #a7f3d0; font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
@@ -586,12 +649,17 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
     footer { padding: 36px 0 48px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); background: var(--canvas); }
     .foot-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
     .foot-links { display: flex; gap: 20px; color: #a7f3d0; font-weight: 600; }
+    .foot-legal { margin-top: 8px; }
+    .foot-beian { margin-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; }
+    .foot-beian a { color: var(--ink-2); }
+    .foot-beian a:hover { color: var(--ink); }
 
     @media (max-width: 960px) {
       .nav-links, .ctrl-caption { display: none; }
       .caption-strip, .dl-card { grid-template-columns: 1fr; }
-      .b-card.span-7, .b-card.span-5 { grid-column: span 12; }
+      .b-card.span-7, .b-card.span-6, .b-card.span-5 { grid-column: span 12; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .lineup-cols, .more-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -610,7 +678,6 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         <a href="/bug-report.html">游戏 Bug 反馈</a>
       </nav>
       <div class="nav-actions">
-        <a class="pill-btn sm soft" href="/miniprogram.html">小程序战绩</a>
         <a class="pill-btn sm primary" href="#download">免费下载</a>
       </div>
     </div>
@@ -624,12 +691,12 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         <span>{m.patch} 最新版本 · {wan}万+ 局真实胜率</span>
       </div>
       <h1>好哥们布隆，你的海斗游戏搭子</h1>
-      <p>纯 OCR 画面捕获与本地客户端只读，不主动改动你的游戏数据，放心开黑不封号</p>
+      <p>画面识别为主，全程不向游戏客户端写入任何数据；两项本机只读查询可在设置里一键关闭</p>
       <div class="hero-ctas">
         <a class="pill-btn lg primary" href="#download">下载 Windows 便携版</a>
         <button class="pill-btn lg ghost" id="hero-replay" type="button">体验 3D 翻牌 ↻</button>
       </div>
-      <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 纯 OCR + 本地只读 · 不改数据不封号 · 开源免费</div>
+      <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 不写客户端数据 · 无广告 · 公开源码 MIT</div>
     </div>
 
     <div class="fullbleed-stage">
@@ -708,11 +775,23 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
       </div>
     </div>
 
-    <div class="wrap">
+    <div class="wrap has-features">
       <div class="caption-strip">
         <div class="cap-col"><strong>绿框「首选」一眼锁定</strong><span>首选卡 2px 翡翠绿高亮，可选天蓝、弱卡直接提示刷新</span></div>
-        <div class="cap-col"><strong>纯 OCR + 本地只读，不会封号</strong><span>只做画面捕获与本地客户端只读，不主动改动任何游戏数据</span></div>
+        <div class="cap-col"><strong>不写客户端数据</strong><span>只做画面识别与本机只读查询，不向游戏客户端写入任何数据</span></div>
         <div class="cap-col"><strong>实时看排名与胜率增量</strong><span>直接给出当前英雄在该稀有度里的排名与胜率表现</span></div>
+      </div>
+      <div class="feature-row">
+        <div class="m-card">
+          <span class="new-chip">新功能</span>
+          <h3>海克斯 × 出装联动</h3>
+          <p>拿到特定海克斯后，商店用紫框标出该出的装备；选到命运之武器，首件传说装自动排第一。</p>
+        </div>
+        <div class="m-card">
+          <span class="new-chip">新功能</span>
+          <h3>版本公告改动提醒</h3>
+          <p>国服海斗专属的英雄与符文改动，在三选一、符文榜和浮窗里标出增强或削弱。</p>
+        </div>
       </div>
     </div>
   </section>
@@ -732,9 +811,23 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         <button class="ctrl-btn" id="cs-replay-btn" type="button">↻ 重播选人实机</button>
       </div>
     </div>
+    <div class="wrap">
+      <div class="feature-row">
+        <div class="m-card">
+          <span class="new-chip">新功能</span>
+          <h3>队友战绩与避坑预警</h3>
+          <p>选人时显示队友近 20 局胜率与 KDA，命中避坑标红。</p>
+          <div class="tag-row">
+            <span class="tag-pill">近 20 局胜率与 KDA</span>
+            <span class="tag-pill">命中避坑标红</span>
+            <span class="tag-pill">本机 LCU 只读 · 可在设置里一键关闭</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- CHAPTER 3: FULL-BLEED SHOP STAGE -->
+  <!-- CHAPTER 3: FULL-BLEED SHOP STAGE + 双方阵容分析 + 针对出装 -->
   <section class="chapter" id="shop">
     <div class="chapter-head">
       <h2>打开商店，直接看下一件</h2>
@@ -749,10 +842,126 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         <button class="ctrl-btn" id="shop-replay-btn" type="button">↻ 重播开店推荐</button>
       </div>
     </div>
+
+    <div class="wrap" style="padding-bottom:104px;">
+      <div class="sub-head">
+        <span class="new-chip">新功能</span>
+        <h3>双方阵容分析 + 针对出装：先看阵容，再看局势</h3>
+        <p>加载页认出双方 10 人给出开局方向，局中按 Tab 刷新敌方装备与优势英雄，再调整下一件</p>
+      </div>
+
+      <!-- 阵容分析示意：界面结构示意，非实机截图；不放英雄头像等游戏美术资源 -->
+      <div class="lineup-board" id="lineup-board">
+        <div class="lineup-head">
+          <div class="lineup-title">阵容分析示意 <span class="lineup-tag">界面结构示意 · 非实机截图</span></div>
+          <div class="mode-switch" id="lineup-switch" role="tablist" aria-label="阵容分析阶段切换">
+            <button class="mode-btn active" type="button" role="tab" aria-selected="true" data-stage="loading">加载页</button>
+            <button class="mode-btn" type="button" role="tab" aria-selected="false" data-stage="tab">局中 · 按 Tab</button>
+          </div>
+        </div>
+        <div class="lineup-cols">
+          <div class="lineup-side ally">
+            <h4>我方</h4>
+            <div class="lineup-row"><span class="role-chip">坦克</span><span class="slot-bar"><i style="width:58%"></i></span></div>
+            <div class="lineup-row"><span class="role-chip">战士</span><span class="slot-bar"><i style="width:72%"></i></span></div>
+            <div class="lineup-row"><span class="role-chip">射手</span><span class="slot-bar"><i style="width:64%"></i></span></div>
+            <div class="lineup-row"><span class="role-chip">法师</span><span class="slot-bar"><i style="width:46%"></i></span></div>
+            <div class="lineup-row"><span class="role-chip">辅助</span><span class="slot-bar"><i style="width:52%"></i></span></div>
+          </div>
+          <div class="lineup-side enemy">
+            <h4>敌方 <span class="side-note">按 Tab 后显示装备与优势核心</span></h4>
+            <div class="lineup-row"><span class="role-chip">坦克</span><span class="slot-bar"><i style="width:54%"></i></span><span class="row-items"><span class="item-chip">荆棘之甲</span></span></div>
+            <div class="lineup-row"><span class="role-chip">战士</span><span class="slot-bar"><i style="width:66%"></i></span></div>
+            <div class="lineup-row is-core"><span class="role-chip">射手</span><span class="slot-bar"><i style="width:80%"></i></span><span class="row-items"><span class="item-chip">无尽之刃</span><span class="item-chip">饮血剑</span></span><span class="core-flag">优势核心</span></div>
+            <div class="lineup-row"><span class="role-chip">法师</span><span class="slot-bar"><i style="width:60%"></i></span><span class="row-items"><span class="item-chip">影焰</span></span></div>
+            <div class="lineup-row"><span class="role-chip">辅助</span><span class="slot-bar"><i style="width:44%"></i></span></div>
+          </div>
+        </div>
+        <div class="lineup-verdict" data-stage="loading">
+          <div class="verdict-line">敌方 3 物理 · 2 法师</div>
+          <div class="verdict-sub">开局方向：前排护甲优先，输出位按核心三件正常发育</div>
+          <span class="verdict-rule">规则推荐 · 非统计结论</span>
+        </div>
+        <div class="lineup-verdict" data-stage="tab" hidden>
+          <div class="verdict-line">敌方射手暴击 + 吸血装成型，已是优势核心</div>
+          <div class="verdict-sub">局中调整：前排优先冰霜之心 / 兰顿之兆，物理位先补 800g 重伤小件</div>
+          <span class="verdict-rule">规则推荐 · 非统计结论</span>
+        </div>
+      </div>
+
+      <div class="caption-strip" style="padding-bottom:44px;">
+        <div class="cap-col"><strong>加载页认出双方 10 人</strong><span>选完人进加载页，敌我英雄一次认全，直接给出开局方向</span></div>
+        <div class="cap-col"><strong>局中按 Tab 刷新</strong><span>敌方装备、KDA 和发育情况跟着记分板更新，优势核心自动标出</span></div>
+        <div class="cap-col"><strong>统计与规则分开标注</strong><span>胜率、出装来自统计；针对建议是规则算的，统一标「规则推荐 · 非统计结论」</span></div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="b-card span-12 ice-grad">
+          <div>
+            <h3>两阶段针对策略</h3>
+            <p>加载页认出双方 10 人后先给开局方向；局中按 Tab 刷新敌方装备与优势英雄，再调整下一件。浮窗、商店、桌面三处显示同一套核心三件，不会各说各的。</p>
+          </div>
+          <div class="trust-pills">
+            <span class="trust-pill">阶段一 · 加载页双边对位</span>
+            <span class="trust-pill">阶段二 · Tab 锁定优势核心</span>
+            <span class="trust-pill">核心三件 · 统计基线</span>
+            <span class="trust-pill">跳过 / 取消本局框选</span>
+          </div>
+        </div>
+        <div class="b-card span-6">
+          <div>
+            <h3>800g 重伤小件优先</h3>
+            <p>敌方有高回复或吸血时，先补 800g 重伤小件卡节奏，不过早裸合大件；成装按定位分流。</p>
+          </div>
+        </div>
+        <div class="b-card span-6">
+          <div>
+            <h3>2500g 巨蛇之牙破盾</h3>
+            <p>敌方护盾厚时，提示物理位第 2–3 件出巨蛇之牙；可以一键标记全局护盾。</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- CHAPTER 4: BENTO EXPERIENCE -->
-  <section class="chapter mist padded" id="experience">
+  <!-- CHAPTER 4: 更多新功能 -->
+  <section class="chapter mist padded" id="more">
+    <div class="wrap">
+      <div class="chapter-head" style="margin-bottom:44px;">
+        <h2>还有这些新功能</h2>
+        <p>1.3.0 测试版里已经加上的，都在对应界面或设置里</p>
+      </div>
+      <div class="more-grid">
+        <div class="m-card">
+          <h3>首次安装 6 步教程</h3>
+          <p>第一次打开弹出 6 步向导，之后随时能从「使用教程」重看。</p>
+        </div>
+        <div class="m-card">
+          <h3>5 套主题选取框</h3>
+          <p>商店框和三选一框有 5 套 LoL 主题特效，默认棱彩圣殿；低配模式自动切静态。</p>
+        </div>
+        <div class="m-card">
+          <h3>低配省电模式</h3>
+          <p>放慢后台扫描、跳过 OCR 预热，老电脑不容易掉帧。</p>
+        </div>
+        <div class="m-card">
+          <h3>浮窗对齐小地图</h3>
+          <p>对局浮窗左右边与右下角小地图外框像素对齐，进局自动校准。</p>
+        </div>
+        <div class="m-card">
+          <h3>外服与多语言</h3>
+          <p>繁中客户端（台服等）免设置；日服、美服、欧服在设置里选语言，韩服不支持。</p>
+        </div>
+        <div class="m-card">
+          <h3>赛后大厅避坑</h3>
+          <p>打完回到大厅还留着上局队友，可一键避坑、记胜负。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5: BENTO EXPERIENCE -->
+  <section class="chapter padded" id="experience">
     <div class="wrap">
       <div class="chapter-head" style="margin-bottom:44px;">
         <h2>顺手、清晰，打开就能用</h2>
@@ -784,45 +993,53 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         </div>
         <div class="b-card span-12 obsidian">
           <div>
-            <h3>为什么不会封号：纯 OCR 捕获 + 本地客户端只读</h3>
-            <p>好哥们布隆仅通过屏幕 OCR 捕获画面并只读本地客户端状态，绝不注入游戏进程、绝不修改内存、绝不主动改动你的任何游戏数据，零广告零账号，放心开黑</p>
+            <h3>不写客户端数据，也不碰内存和输入</h3>
+            <p>以画面识别为主（文字 OCR + 图标比对）。另有两项默认开启、可在设置里一键关闭的本机只读查询：LCU 查自己和队友战绩、2999 读局内面板。全程不向游戏客户端写入任何数据，不读进程内存，不注入，不模拟键鼠。是否被处罚由游戏运营方决定，我们无法保证。</p>
           </div>
           <div class="trust-pills">
-            <span class="trust-pill">纯 OCR 画面捕获</span>
-            <span class="trust-pill">本地客户端只读</span>
-            <span class="trust-pill">不主动动你的数据</span>
-            <span class="trust-pill">零广告开源免费</span>
+            <span class="trust-pill">不写客户端数据</span>
+            <span class="trust-pill">不读进程内存</span>
+            <span class="trust-pill">不注入</span>
+            <span class="trust-pill">不模拟键鼠</span>
+            <span class="trust-pill">只读查询可一键关闭</span>
+            <span class="trust-pill">无广告</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- CHAPTER 5: DOWNLOAD -->
-  <section class="chapter padded" id="download">
+  <!-- CHAPTER 6: DOWNLOAD -->
+  <section class="chapter mist padded" id="download">
     <div class="wrap">
       <div class="dl-card">
         <div>
           <div class="dl-title">
             <img src="/assets/brand-icon.png" alt="好哥们布隆" />
             <h2>好哥们布隆 便携版</h2>
-            <span class="ver-badge mono">v{m.release_version}</span>
+            <span class="ver-badge mono" id="dl-version">v{m.release_version}</span>
           </div>
-          <div class="dl-meta">Windows 10/11 64 位 · 免安装解压即用（约 128 MB）</div>
+          <div class="dl-meta">Windows 10/11 64 位 · 免安装解压即用 · <span id="dl-size">安装包由本站直接提供</span></div>
           <div class="dl-actions">
-            <a class="pill-btn lg primary" href={m.release_url} target="_blank" rel="noopener">前往 GitHub 下载</a>
-            <a class="pill-btn lg ghost" href="/bug-report.html">游戏 Bug 反馈</a>
+            <a class="pill-btn lg primary" id="dl-direct" href={dl.url} data-github={dl.github_url}>直接下载便携版</a>
+            <a class="pill-btn lg ghost" href={m.release_url} target="_blank" rel="noopener">GitHub 备用下载</a>
+            <a class="pill-btn lg soft" href="/bug-report.html">游戏 Bug 反馈</a>
+          </div>
+          <div class="sha-row">
+            <code class="mono" id="sha-value">SHA-256：见 GitHub Release 的 SHA256SUMS.txt</code>
+            <button class="sha-copy" type="button">复制</button>
           </div>
           <div class="sha-row">
             <code class="mono" id="sha-text">{shaCmd}</code>
-            <button class="sha-copy" id="sha-copy" type="button">复制校验</button>
+            <button class="sha-copy" type="button">复制校验</button>
           </div>
+          <div class="dl-note">当前是测试版（{m.release_tag}），不含自动更新；新版本发布后需要重新下载。</div>
         </div>
         <div class="steps-card">
           <h3>三步快速上手</h3>
-          <div class="step-row"><span class="step-num">1</span><span>解压便携 zip，双击主程序在托盘常驻运行</span></div>
+          <div class="step-row"><span class="step-num">1</span><span>解压便携 zip，双击主程序在托盘常驻运行；如果 Windows 提示「已保护你的电脑」，点「更多信息」→「仍要运行」</span></div>
           <div class="step-row"><span class="step-num">2</span><span>游戏画面设为「无边框」模式即可自动识别</span></div>
-          <div class="step-row"><span class="step-num">3</span><span>选人、海克斯翻牌、按 P 开商店自动弹出浮窗</span></div>
+          <div class="step-row"><span class="step-num">3</span><span>选人、加载页、海克斯翻牌、按 P 开商店都会弹出浮窗，局中按 Tab 刷新敌方阵容</span></div>
         </div>
       </div>
     </div>
@@ -834,11 +1051,19 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
         <div>数据来源署名：{m.data_attribution}</div>
         <div class="foot-links">
           <a href="/bug-report.html">游戏 Bug 反馈</a>
-          <a href="/miniprogram.html">小程序战绩预览</a>
+          <a href={m.releases_url} target="_blank" rel="noopener">历史版本</a>
           <a href={m.repo_url} target="_blank" rel="noopener">GitHub 仓库</a>
         </div>
       </div>
       <div>{m.art_copyright_notice}</div>
+      <div class="foot-legal">非官方工具，与腾讯、Riot Games 没有关系。公开源码为 MIT，官方安装包另含一小段不公开的官方模块；统计数据为 CC BY-NC 4.0，仅限非商用。</div>
+      {/* 备案号来自 shared/data/catalog.json 的 meta.icp_beian / meta.psb_beian，留空则不显示 */}
+      {(m.icp_beian || m.psb_beian) && (
+        <div class="foot-beian">
+          {m.icp_beian && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">{m.icp_beian}</a>}
+          {m.psb_beian && <a href="https://beian.mps.gov.cn/" target="_blank" rel="noopener">{m.psb_beian}</a>}
+        </div>
+      )}
     </div>
   </footer>
 
@@ -944,10 +1169,62 @@ const shaCmd = `Get-FileHash .\\AramHex-Portable-${m.release_version}.zip -Algor
       morphFrame.style.width = btn.dataset.w + 'px';
       morphFrame.textContent = btn.dataset.label;
     });
-    const shaCopy = document.getElementById('sha-copy');
-    shaCopy.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(document.getElementById('sha-text').textContent); } catch {}
-      shaCopy.textContent = '已复制 ✓'; setTimeout(() => { shaCopy.textContent = '复制校验'; }, 1800);
+
+    // 阵容分析示意：加载页 / 局中按 Tab 两个阶段
+    const lineupBoard = document.getElementById('lineup-board');
+    document.getElementById('lineup-switch').addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-btn'); if (!btn) return;
+      const stage = btn.dataset.stage;
+      lineupBoard.classList.toggle('is-tab', stage === 'tab');
+      document.querySelectorAll('#lineup-switch .mode-btn').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      lineupBoard.querySelectorAll('.lineup-verdict').forEach(v => { v.hidden = v.dataset.stage !== stage; });
+    });
+
+    // 下载区：向 /api/releases 取服务器上实际放着的安装包（版本、大小、SHA-256）。
+    // 页面是构建期静态产物，安装包放在 NAS 的 releases 卷里，所以发新包不用重新构建页面。
+    const dlDirect = document.getElementById('dl-direct');
+    const dlSize = document.getElementById('dl-size');
+    const dlVersion = document.getElementById('dl-version');
+    const shaText = document.getElementById('sha-text');
+    const shaValue = document.getElementById('sha-value');
+    const fmtMB = b => (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + ' MB';
+    fetch('/api/releases', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        if (!j || !j.ok || !Array.isArray(j.files)) return; // 接口不可用：保持构建期默认值
+        const zip = j.files.find(f => /\.zip$/i.test(f.name));
+        if (!zip) { // 服务器上还没放安装包：退回 GitHub
+          dlDirect.href = dlDirect.dataset.github;
+          dlDirect.textContent = '前往 GitHub 下载';
+          dlSize.textContent = '本站直链暂未提供安装包';
+          return;
+        }
+        dlDirect.href = zip.url;
+        dlDirect.textContent = '直接下载便携版 · ' + fmtMB(zip.size);
+        dlSize.textContent = fmtMB(zip.size) + ' · 站点直链';
+        if (j.version) dlVersion.textContent = 'v' + j.version;
+        shaText.textContent = `Get-FileHash .\\${zip.name} -Algorithm SHA256`;
+        if (zip.sha256) shaValue.textContent = 'SHA-256  ' + zip.sha256;
+      })
+      .catch(() => {});
+
+    // 复制按钮：复制同一行里的 code 文本
+    document.querySelectorAll('.sha-copy').forEach(btn => {
+      const code = btn.parentElement.querySelector('code');
+      const label = btn.textContent;
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent.trim());
+          btn.textContent = '已复制 ✓';
+        } catch {
+          btn.textContent = '请手动复制';
+        }
+        setTimeout(() => { btn.textContent = label; }, 1800);
+      });
     });
   </script>
 </body>

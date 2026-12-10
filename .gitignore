@@ -6,6 +6,8 @@ releases/
 shots/
 evidence/
 server/bug-reports/
+# 安装包本地暂存目录（生产是 compose 的 releases 命名卷，不入库、不进镜像）
+server/releases/
 deploy/.env
 *.log
 __pycache__/

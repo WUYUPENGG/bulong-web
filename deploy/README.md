@@ -7,18 +7,22 @@ GitHub  WUYUPENGG/bulong-web（主仓）
    │  ① scripts/sync_gitlab.sh：Mac 上把 main + 标签推到 NAS GitLab
    ▼
 NAS GitLab  wuyupeng/aramhex-web（192.168.31.159:9980，内网镜像仓）
-   │  ② Jenkins 作业 aramhex-web：GitLab Push 触发，或每 5 分钟轮询
+   │  ② Jenkins 作业 aramhex-web：GitLab webhook 推送触发（SCM 轮询兜底）
    ▼
 NAS Docker  多阶段构建 aramhex-web:<BUILD_NUMBER>（node:24-alpine 编译 Astro → 运行时只带 dist + server.mjs）
-   │  ③ docker compose up -d：web（官网 + /api/*）+ frpc（内网穿透）
+   │  ③ docker compose up -d：web（官网 + /api/* + /download/*）+ frpc（内网穿透）
    ▼
 NAS 容器  web:8080  ◀── frpc 主动出站 ──▶  公网 VPS 36.151.145.241  frps（7000，token + TLS）
                                               │  ④ 隧道出口 127.0.0.1:18080（iptables 只放行回环）
                                               ▼
                                           VPS Caddy（443，Let's Encrypt 自动续期）
                                               ▼
-                                          https://www.haidouhub.cn   官网 + /api/*
+                                          https://www.haidouhub.cn   官网 + /api/* + /download/*
 ```
+
+安装包不在这条链路里构建：桌面端的 Windows 包由它自己的 GitHub Actions 打好，
+Mac 上用 `scripts/publish_release.sh` 拉到本地、校验后放进 NAS 容器的 `releases` 命名卷，
+官网通过 `/download/<文件>` 直链发给用户（见第 5 节）。
 
 为什么这么绕：
 
@@ -41,6 +45,7 @@ NAS 容器  web:8080  ◀── frpc 主动出站 ──▶  公网 VPS 36.151.1
 | `deploy/caddy/aramhex.caddyfile` | 公网 VPS | Caddy 站点块：80 跳转 + 443 反代到 `127.0.0.1:18080` |
 | `Jenkinsfile` | NAS Jenkins | 拉源码 → 构建 → 滚动更新 → 健康检查 → 失败回滚 |
 | `scripts/sync_gitlab.sh` | Mac | 把 main + 标签推到 NAS GitLab |
+| `scripts/publish_release.sh` | Mac | 桌面端安装包下载 + 校验 + 放进 NAS 的 `releases` 卷，官网直链下载 |
 
 ## 1. 本机验证（Mac，arm64）
 
@@ -78,13 +83,17 @@ scripts/sync_gitlab.sh
 
 # ③ Jenkins 作业 aramhex-web（已建）：Pipeline script from SCM → Git
 #    仓库 http://192.168.31.159:9980/wuyupeng/aramhex-web.git，凭据 gitlab-http-creds
-#    分支 main，脚本路径 Jenkinsfile，SCM 轮询 H/5 * * * *
-#    推送后 5 分钟内自动构建 → 滚动部署 → 健康检查，失败回滚
+#    分支 main，脚本路径 Jenkinsfile
+#    触发：GitLab webhook（主）→ http://192.168.31.159:8080/project/aramhex-web，推送即构建；
+#          SCM 轮询 H/5 * * * * 兜底（第一次成功构建之后才会真正比对远端）
+#    流程：构建 → 滚动部署 → 健康检查，失败回滚到上一个镜像 tag
 
 # ④ 不等 Jenkins，手动跑一次（等价于 Jenkinsfile 里的三个 stage）
 export ENV_FILE=/vol2/@appdata/1Panel/1panel/apps/jenkins/jenkins/data/aramhex-web.env
 deploy/scripts/deploy.sh
 ```
+
+GitLab webhook 的密钥存在两处，两边必须一致：GitLab 项目 `wuyupeng/aramhex-web` 的 Webhook 设置里，和 Jenkins 作业配置的 `GitLabPushTrigger.secretToken` 里（`jobs/aramhex-web/config.xml`）。改了要重启 Jenkins 才生效。
 
 密钥文件内容（`deploy/.env.example` 的生产版）：
 
@@ -150,12 +159,55 @@ curl -sI https://www.haidouhub.cn/          # 公网通
 
 ```bash
 git push origin main          # GitHub 主仓
-scripts/sync_gitlab.sh       # 推到 NAS GitLab，Jenkins 5 分钟内自动打包 + 滚动更新
+scripts/sync_gitlab.sh       # 推到 NAS GitLab，webhook 立刻触发 Jenkins 打包 + 滚动更新
 ```
 
 只改 `shared/data/catalog.json` 也走同一条链路（页面在构建期 import 它；服务端的热加载只对挂载进来的数据文件生效，镜像里是烤死的）。健康检查失败时 Jenkinsfile 会回滚到上一个镜像 tag。
 
-## 5. 排查
+## 5. 安装包直链下载（不走 GitHub）
+
+官网的下载按钮指向同域的 `/download/AramHex-Portable-<版本>.zip`，文件由 NAS 上的 `web` 容器
+从 `releases` 命名卷读出来发出去，用户下载时不需要连 GitHub。
+
+```text
+用户浏览器 ──HTTPS──▶ VPS Caddy ──▶ frp 隧道 ──▶ NAS 容器 web:8080 ──▶ /app/data/releases/<文件>
+```
+
+发新包（Mac 上跑，一条命令）：
+
+```bash
+scripts/publish_release.sh                 # 自动取 ../aramhex 最新的 test.* 标签
+scripts/publish_release.sh test.34         # 指定标签
+scripts/publish_release.sh test.34 --prune # 发布后清掉卷里的旧版本安装包
+```
+
+脚本做的事：
+
+1. 从 GitHub Release 下载 `AramHex-Portable-<版本>.zip` 和 `SHA256SUMS.txt`（16 个连接分段下，
+   GitHub 到国内单连接只有 ~50KB/s）；断点续传，中途失败直接重跑同一条命令即可。
+2. 按 `SHA256SUMS.txt` 校验，不一致就删掉重下。
+3. 生成 `releases.json`（版本、标签、大小、SHA-256），scp 到 NAS，`docker cp` 进
+   `aramhex-web:/app/data/releases/`，再 `chown node:node`。
+4. 校验内网 `/api/releases` 与 `/download/<文件>` 的响应头（`PUBLIC_URL=https://www.haidouhub.cn`
+   时再验一次公网）。
+
+发新包**不需要重新构建镜像**，但官网页面上的版本号是构建期写进去的（来自
+`shared/data/catalog.json`）：页面加载后会向 `/api/releases` 取服务器上实际放着的包，版本号、
+大小、SHA-256 和下载按钮会跟着服务器更新。只有想改页面文案时才需要重新走一遍第 4 节的流程
+（先 `python3 scripts/sync_from_aramhex.py --source ../aramhex` 刷新 catalog）。
+
+服务端行为（`server/server.mjs`）：
+
+- 只允许 `.zip` / `.exe` / `.txt`，文件名白名单正则，防目录穿越；`releases.json` 不对外。
+- 支持 `HEAD`、`Range` 断点续传（单段）、`ETag` / `If-None-Match`、`If-Range`。
+- 单 IP 同时下载连接数上限 `DOWNLOAD_MAX_PER_IP`（默认 4），超了回 429。
+- 单连接限速 `DOWNLOAD_RATE_KBPS`（KB/s，默认 0 不限速）。NAS 上行带宽紧张时在密钥文件里设，
+  例如 `DOWNLOAD_RATE_KBPS=8192`（约 8 MB/s，一个 130 MB 的包 16 秒下完）。
+- 服务器上还没有安装包时 `/download/<文件>` 回 404，页面会自动把主按钮换成 GitHub 备用地址。
+
+速度上限取决于 NAS 的上行带宽：家宽 50Mbps 上行约 6 MB/s，一个 130 MB 的包要 20 秒左右。
+
+## 6. 排查
 
 | 现象 | 查哪里 |
 | --- | --- |
@@ -165,10 +217,15 @@ scripts/sync_gitlab.sh       # 推到 NAS GitLab，Jenkins 5 分钟内自动打�
 | 限流误伤 / 绕过 | Caddy 必须**覆盖**写 `X-Forwarded-For`（`header_up X-Forwarded-For {remote_host}`）；`TRUST_CF` 只在 Cloudflare 后面才设 1 |
 | 上传截图 413 | 服务端 10 MB 上限；Caddy 默认不限请求体 |
 | 公网能直连 18080 | `iptables -C INPUT -p tcp --dport 18080 ! -i lo -j DROP`，不在就补上并 `systemctl start aramhex-frp-firewall` |
+| 下载按钮变成「前往 GitHub 下载」 | 页面取 `/api/releases` 发现卷里没有 zip：跑一次 `scripts/publish_release.sh`，或看 `docker logs aramhex-web` 里 `/api/releases` 的状态 |
+| 下载 404 | 文件名和 `releases.json` 对不上：`docker exec aramhex-web ls -l /app/data/releases` 看实际文件名，页面用的是 catalog 里的 `meta.download.file` |
+| 下载很慢 | 走的是 NAS 上行带宽，不是 VPS 带宽：`curl -o /dev/null -w '%{speed_download}' http://192.168.31.159:18080/download/<文件>` 在内网测一下 |
+| 下载中途断 | 浏览器支持断点续传（服务端支持 Range）；重新点一次下载即可 |
 
-## 6. 安全边界
+## 7. 安全边界
 
 - 容器以非 root（`node`，uid 1000）运行，只写 `/app/data/bug-reports`（命名卷）。
+- 安装包在 `releases` 命名卷里，容器只读不写；发包靠 `docker cp`（宿主机 root 权限），不需要给容器额外权限。
 - frp：token 鉴权 + `transport.tls.enable`；隧道出口 18080 在 VPS 上用 iptables 只放行回环。
 - 限流按真实客户端 IP：Caddy 覆盖 `X-Forwarded-For`，服务端只在 `TRUST_CF=1` 时认 `cf-connecting-ip`（否则伪造该头即可绕过限流）。
 - 截图上传：10 MB 上限、文件头魔数校验、每 IP 10 分钟 10 次。

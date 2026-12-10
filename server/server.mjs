@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * 海斗帮手本地服务（零依赖）
+ * 好哥们布隆官网服务（零依赖）
  *
  * - 托管 Astro 官网静态产物（site/dist）
  * - 提供只读数据 API（/api/*），数据源为 shared/data/catalog.json，文件变更后自动热加载
+ * - 提供安装包直链下载（/api/releases 清单 + /download/<文件>，文件放在挂载进来的 releases 目录）
  * - 支持 ETag / 304、gzip、CORS，适合放在 frpc / Nginx 反向代理之后
  *
  * 环境变量：
@@ -11,6 +12,9 @@
  *   PORT       监听端口，默认 8080
  *   SITE_DIR   静态站点目录，默认 ../site/dist
  *   DATA_FILE  数据文件，默认 ../shared/data/catalog.json
+ *   RELEASES_DIR  安装包目录，默认 ../server/releases（生产是挂载的命名卷 /app/data/releases）
+ *   DOWNLOAD_RATE_KBPS  单连接限速（KB/s），默认 0 不限速；NAS 上行带宽紧张时设成 8192 之类
+ *   DOWNLOAD_MAX_PER_IP  单 IP 同时下载连接数上限，默认 4
  *   LOG_LEVEL  info | silent，默认 info
  *   TRUST_CF   设为 1 时才信任 cf-connecting-ip（仅在 Cloudflare 后面开启），默认只认 X-Forwarded-For
  */
@@ -19,6 +23,7 @@ import http from "node:http";
 import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
+import { Transform } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +50,7 @@ const MIME = {
   ".woff2": "font/woff2",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  ".webmanifest": "application/manifest+json",
   ".zip": "application/zip"
 };
 const COMPRESSIBLE = new Set([".html", ".js", ".mjs", ".css", ".json", ".txt", ".xml", ".svg"]);
@@ -273,7 +279,8 @@ function buildApi(store) {
         "GET /api/items?q=",
         "GET /api/items/:id",
         "GET /api/augments?rarity=&q=",
-        "GET /api/knowledge"
+        "GET /api/knowledge",
+        "GET /api/releases"
       ]
     }, { cache: "no-store" });
   });
@@ -369,6 +376,229 @@ function buildStatic(siteDir) {
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(fp).pipe(res);
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 安装包直链下载                                                      */
+/*   GET /api/releases      当前可下载文件清单（名称 / 大小 / SHA-256） */
+/*   GET /download/<文件>   直链下载，支持 HEAD、Range 断点续传、ETag    */
+/* 文件放在挂载进来的 releases 目录（生产是 compose 的命名卷），不在镜像 */
+/* 里，所以发新包不需要重新构建镜像。                                  */
+/* ------------------------------------------------------------------ */
+
+const RELEASE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
+const RELEASE_EXT = new Set([".zip", ".exe", ".txt"]);
+const RELEASE_MANIFEST = "releases.json";
+
+/** 解析单段 Range；多段或格式不合法返回 null（按整文件回 200），越界返回 unsatisfiable */
+function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim());
+  if (!m) return null;
+  const [, a, b] = m;
+  if (a === "" && b === "") return null;
+  let start;
+  let end;
+  if (a === "") {
+    const suffix = Number.parseInt(b, 10);
+    if (!Number.isFinite(suffix) || suffix <= 0) return { unsatisfiable: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number.parseInt(a, 10);
+    end = b === "" ? size - 1 : Number.parseInt(b, 10);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    if (end > size - 1) end = size - 1;
+  }
+  if (start > end || start >= size) return { unsatisfiable: true };
+  return { start, end };
+}
+
+/** 单连接限速：按块延迟放行，next 累积保证长期平均速率不漂移。
+ *  stop() 之后不再往下游推数据，客户端断开时不会往已销毁的响应里写。 */
+function createThrottle(bytesPerSec) {
+  let next = 0;
+  let stopped = false;
+  const t = new Transform({
+    transform(chunk, _enc, cb) {
+      if (stopped) return cb();
+      const now = Date.now();
+      next = Math.max(next, now) + (chunk.length / bytesPerSec) * 1000;
+      const wait = next - now;
+      if (wait <= 0) return cb(null, chunk);
+      setTimeout(() => (stopped ? cb() : cb(null, chunk)), wait);
+    }
+  });
+  t.stop = () => { stopped = true; };
+  return t;
+}
+
+function buildReleases(releasesDir, log, { rateKbps = 0, maxPerIp = 4 } = {}) {
+  const root = path.resolve(releasesDir);
+  const active = new Map(); // ip -> 进行中的下载连接数
+
+  // releases.json 由发布脚本写：{ version, tag, published_at, source, files: [{ name, size, sha256 }] }
+  // 每次请求按 mtime 判断是否需要重读，文件被替换后不用重启容器
+  let manifest = { mtimeMs: -1, data: null };
+  function readManifest() {
+    const fp = path.join(root, RELEASE_MANIFEST);
+    let st;
+    try {
+      st = fs.statSync(fp);
+    } catch {
+      manifest = { mtimeMs: -1, data: null };
+      return null;
+    }
+    if (st.mtimeMs === manifest.mtimeMs) return manifest.data;
+    let data = null;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(fp, "utf8"));
+      if (parsed && Array.isArray(parsed.files)) data = parsed;
+    } catch (err) {
+      log(`[releases] ${RELEASE_MANIFEST} 解析失败：${err.message}`);
+    }
+    manifest = { mtimeMs: st.mtimeMs, data };
+    return data;
+  }
+
+  function listing() {
+    const data = readManifest();
+    const byName = new Map();
+    for (const f of data?.files || []) {
+      if (f && typeof f.name === "string") byName.set(f.name, f);
+    }
+    let names = [];
+    try {
+      names = fs.readdirSync(root);
+    } catch {
+      names = []; // 目录还没挂载 / 不存在：清单为空，页面会退回 GitHub
+    }
+    const files = [];
+    for (const name of names.sort()) {
+      if (!RELEASE_NAME_RE.test(name) || !RELEASE_EXT.has(path.extname(name).toLowerCase())) continue;
+      let st;
+      try {
+        st = fs.statSync(path.join(root, name));
+      } catch {
+        continue;
+      }
+      if (!st.isFile()) continue;
+      const meta = byName.get(name);
+      // 大小对得上才认清单里的 SHA-256，避免换了文件还报旧校验值
+      const sha256 = meta && Number(meta.size) === st.size && /^[0-9a-f]{64}$/i.test(String(meta.sha256 || ""))
+        ? String(meta.sha256).toLowerCase()
+        : null;
+      files.push({
+        name,
+        url: `/download/${name}`,
+        size: st.size,
+        sha256,
+        modified_at: st.mtime.toISOString()
+      });
+    }
+    return { data, files };
+  }
+
+  function handleApi(req, res) {
+    const { data, files } = listing();
+    const body = {
+      ok: true,
+      version: data?.version || null,
+      tag: data?.tag || null,
+      published_at: data?.published_at || null,
+      source: data?.source || null,
+      files
+    };
+    const etag = `"${crypto.createHash("sha1").update(JSON.stringify(body)).digest("hex").slice(0, 20)}"`;
+    const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache", ETag: etag };
+    if (etagMatches(req, etag)) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    send(req, res, 200, JSON.stringify(body), headers);
+  }
+
+  function handleDownload(req, res, name, clientIp) {
+    if (!RELEASE_NAME_RE.test(name) || !RELEASE_EXT.has(path.extname(name).toLowerCase())) {
+      return apiError(req, res, 404, "release_not_found", "没有这个安装包");
+    }
+    const fp = path.join(root, name);
+    if (!fp.startsWith(root + path.sep)) {
+      return apiError(req, res, 404, "release_not_found", "没有这个安装包");
+    }
+    let st;
+    try {
+      st = fs.statSync(fp);
+    } catch {
+      st = null;
+    }
+    if (!st || !st.isFile()) {
+      return apiError(req, res, 404, "release_not_found", `安装包 ${name} 还没有发布到服务器`);
+    }
+
+    // 单 IP 并发连接上限：防止一个客户端用大量 Range 连接把 NAS 上行带宽占满
+    const running = active.get(clientIp) || 0;
+    if (running >= maxPerIp) {
+      res.setHeader("Retry-After", "5");
+      return apiError(req, res, 429, "download_rate_limited", "同时下载的连接太多，请稍后再试");
+    }
+
+    const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const headers = {
+      "Content-Type": MIME[path.extname(name).toLowerCase()] || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "public, max-age=3600, must-revalidate",
+      ETag: etag,
+      "Last-Modified": st.mtime.toUTCString(),
+      "Accept-Ranges": "bytes"
+    };
+    if (etagMatches(req, etag)) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+
+    // If-Range 与当前版本不一致时按整文件回 200
+    const ifRange = req.headers["if-range"];
+    const range = req.headers.range && (!ifRange || ifRange === etag || ifRange === headers["Last-Modified"])
+      ? parseRange(req.headers.range, st.size)
+      : null;
+    if (range?.unsatisfiable) {
+      res.writeHead(416, { ...headers, "Content-Range": `bytes */${st.size}` });
+      return res.end();
+    }
+    const start = range ? range.start : 0;
+    const end = range ? range.end : st.size - 1;
+    if (range) headers["Content-Range"] = `bytes ${start}-${end}/${st.size}`;
+    headers["Content-Length"] = end - start + 1;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === "HEAD") return res.end();
+
+    active.set(clientIp, running + 1);
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      const n = (active.get(clientIp) || 1) - 1;
+      if (n > 0) active.set(clientIp, n);
+      else active.delete(clientIp);
+    };
+
+    const stream = fs.createReadStream(fp, { start, end });
+    const throttle = rateKbps > 0 ? createThrottle(rateKbps * 1024) : null;
+    stream.on("error", err => {
+      log(`[download] ${name} 读取失败：${err.message}`);
+      res.destroy();
+    });
+    res.on("close", () => {
+      release();
+      if (throttle) throttle.stop();
+      stream.destroy();
+    });
+    log(`[download] ${clientIp} ${name} ${range ? 206 : 200} bytes=${start}-${end}/${st.size}`);
+    if (throttle) stream.pipe(throttle).pipe(res);
+    else stream.pipe(res);
+  }
+
+  return { root, handleApi, handleDownload };
 }
 
 /* ------------------------------------------------------------------ */
@@ -556,6 +786,7 @@ export function createAppServer(options = {}) {
   const siteDir = options.siteDir || process.env.SITE_DIR || path.join(REPO_ROOT, "site", "dist");
   const dataFile = options.dataFile || process.env.DATA_FILE || path.join(REPO_ROOT, "shared", "data", "catalog.json");
   const bugReportsDir = options.bugReportsDir || process.env.BUG_REPORTS_DIR || path.join(REPO_ROOT, "server", "bug-reports");
+  const releasesDir = options.releasesDir || process.env.RELEASES_DIR || path.join(REPO_ROOT, "server", "releases");
   const quiet = options.quiet ?? process.env.LOG_LEVEL === "silent";
   const log = quiet ? () => {} : msg => console.log(`${new Date().toISOString()} ${msg}`);
 
@@ -563,6 +794,10 @@ export function createAppServer(options = {}) {
   const handleApi = buildApi(store);
   const handleBugPost = buildBugReportHandler(path.resolve(bugReportsDir), log);
   const handleStatic = buildStatic(siteDir);
+  const handleReleases = buildReleases(releasesDir, log, {
+    rateKbps: Number(process.env.DOWNLOAD_RATE_KBPS || 0),
+    maxPerIp: Math.max(1, Number(process.env.DOWNLOAD_MAX_PER_IP || 4))
+  });
   const corsOrigin = process.env.CORS_ORIGIN || "*";
   const generalLimiter = new IpRateLimiter({
     windowMs: 60_000,
@@ -639,6 +874,16 @@ export function createAppServer(options = {}) {
     }
 
     try {
+      if (url.pathname === "/api/releases") return handleReleases.handleApi(req, res);
+      if (url.pathname.startsWith("/download/")) {
+        let name;
+        try {
+          name = decodeURIComponent(url.pathname.slice("/download/".length));
+        } catch {
+          return apiError(req, res, 400, "bad_request", "非法文件名");
+        }
+        return handleReleases.handleDownload(req, res, name, clientIp);
+      }
       if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return handleApi(req, res, url);
       return handleStatic(req, res, url);
     } catch (err) {

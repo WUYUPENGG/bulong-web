@@ -30,7 +30,7 @@ RUN npm run build
 FROM ${NODE_IMAGE} AS runtime
 
 LABEL org.opencontainers.image.title="aramhex-web" \
-      org.opencontainers.image.description="海斗帮手官网 + 只读数据 API" \
+      org.opencontainers.image.description="好哥们布隆官网 + 只读数据 API" \
       org.opencontainers.image.source="https://github.com/WUYUPENGG/bulong-web"
 
 ENV NODE_ENV=production \
@@ -39,7 +39,8 @@ ENV NODE_ENV=production \
     LOG_LEVEL=info \
     SITE_DIR=/app/site/dist \
     DATA_FILE=/app/shared/data/catalog.json \
-    BUG_REPORTS_DIR=/app/data/bug-reports
+    BUG_REPORTS_DIR=/app/data/bug-reports \
+    RELEASES_DIR=/app/data/releases
 
 WORKDIR /app
 
@@ -47,9 +48,9 @@ COPY --from=builder --chown=node:node /build/site/dist ./site/dist
 COPY --chown=node:node server/server.mjs server/package.json ./server/
 COPY --chown=node:node shared/data/catalog.json ./shared/data/catalog.json
 
-# Bug 反馈与截图落盘目录：镜像里先建好并交给 node 用户，
+# Bug 反馈与截图落盘目录、安装包目录：镜像里先建好并交给 node 用户，
 # 这样 compose 的命名卷首次创建时会继承这份属主，容器以非 root 也能写
-RUN mkdir -p /app/data/bug-reports && chown -R node:node /app/data
+RUN mkdir -p /app/data/bug-reports /app/data/releases && chown -R node:node /app/data
 
 USER node
 EXPOSE 8080
