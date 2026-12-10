@@ -463,8 +463,12 @@ function buildReleases(releasesDir, log, { rateKbps = 0, maxPerIp = 4 } = {}) {
   function listing() {
     const data = readManifest();
     const byName = new Map();
-    for (const f of data?.files || []) {
-      if (f && typeof f.name === "string") byName.set(f.name, f);
+    const manifestOrder = new Map();
+    for (const [idx, f] of (data?.files || []).entries()) {
+      if (f && typeof f.name === "string") {
+        byName.set(f.name, f);
+        if (!manifestOrder.has(f.name)) manifestOrder.set(f.name, idx);
+      }
     }
     let names = [];
     try {
@@ -472,8 +476,8 @@ function buildReleases(releasesDir, log, { rateKbps = 0, maxPerIp = 4 } = {}) {
     } catch {
       names = []; // 目录还没挂载 / 不存在：清单为空，页面会退回 GitHub
     }
-    const files = [];
-    for (const name of names.sort()) {
+    const entries = [];
+    for (const name of names) {
       if (!RELEASE_NAME_RE.test(name) || !RELEASE_EXT.has(path.extname(name).toLowerCase())) continue;
       let st;
       try {
@@ -487,15 +491,28 @@ function buildReleases(releasesDir, log, { rateKbps = 0, maxPerIp = 4 } = {}) {
       const sha256 = meta && Number(meta.size) === st.size && /^[0-9a-f]{64}$/i.test(String(meta.sha256 || ""))
         ? String(meta.sha256).toLowerCase()
         : null;
-      files.push({
-        name,
-        url: `/download/${name}`,
-        size: st.size,
-        sha256,
-        modified_at: st.mtime.toISOString()
+      const order = manifestOrder.has(name) ? manifestOrder.get(name) : Number.MAX_SAFE_INTEGER;
+      entries.push({
+        order,
+        mtimeMs: st.mtimeMs,
+        item: {
+          name,
+          url: `/download/${name}`,
+          size: st.size,
+          sha256,
+          current: manifestOrder.has(name),
+          modified_at: st.mtime.toISOString()
+        }
       });
     }
-    return { data, files };
+    // releases.json 声明的当前版本文件排最前；其余文件按自然版本号降序（test.36 > test.35 > test.9），同序再按修改时间降序
+    entries.sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      const cmp = b.item.name.localeCompare(a.item.name, undefined, { numeric: true, sensitivity: "base" });
+      if (cmp !== 0) return cmp;
+      return b.mtimeMs - a.mtimeMs;
+    });
+    return { data, files: entries.map(e => e.item) };
   }
 
   function handleApi(req, res) {

@@ -983,7 +983,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
           <div class="dl-meta">Windows 10/11 64 位 · 免安装解压即用 · <span id="dl-size">安装包由本站直接提供</span></div>
           <div class="dl-actions">
             <a class="pill-btn lg primary" id="dl-direct" href={dl.url} data-github={dl.github_url}>直接下载便携版</a>
-            <a class="pill-btn lg ghost" href={m.release_url} target="_blank" rel="noopener">GitHub 备用下载</a>
+            <a class="pill-btn lg ghost" id="dl-github" href={m.release_url} target="_blank" rel="noopener">GitHub 备用下载</a>
             <a class="pill-btn lg soft" href="/bug-report.html">游戏 Bug 反馈</a>
           </div>
           <div class="sha-row">
@@ -994,7 +994,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
             <code class="mono" id="sha-text">{shaCmd}</code>
             <button class="sha-copy" type="button">复制校验</button>
           </div>
-          <div class="dl-note">当前是测试版（{m.release_tag}），不含自动更新；新版本发布后需要重新下载。</div>
+          <div class="dl-note" id="dl-note">当前是测试版（{m.release_tag}），不含自动更新；新版本发布后需要重新下载。</div>
         </div>
         <div class="steps-card">
           <h3>三步快速上手</h3>
@@ -1148,8 +1148,10 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     // 下载区：向 /api/releases 取服务器上实际放着的安装包（版本、大小、SHA-256）。
     // 页面是构建期静态产物，安装包放在 NAS 的 releases 卷里，所以发新包不用重新构建页面。
     const dlDirect = document.getElementById('dl-direct');
+    const dlGithub = document.getElementById('dl-github');
     const dlSize = document.getElementById('dl-size');
     const dlVersion = document.getElementById('dl-version');
+    const dlNote = document.getElementById('dl-note');
     const shaText = document.getElementById('sha-text');
     const shaValue = document.getElementById('sha-value');
     const fmtMB = b => (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + ' MB';
@@ -1157,7 +1159,9 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
         if (!j || !j.ok || !Array.isArray(j.files)) return; // 接口不可用：保持构建期默认值
-        const zip = j.files.find(f => /\.zip$/i.test(f.name));
+        // 优先取 releases.json 声明的当前版本 zip；无声明时服务端已按自然版本号降序排列，首项即最新
+        const zip = j.files.find(f => f.current && /\.zip$/i.test(f.name))
+          || j.files.find(f => /\.zip$/i.test(f.name));
         if (!zip) { // 服务器上还没放安装包：退回 GitHub
           dlDirect.href = dlDirect.dataset.github;
           dlDirect.textContent = '前往 GitHub 下载';
@@ -1168,6 +1172,12 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
         dlDirect.textContent = '直接下载便携版 · ' + fmtMB(zip.size);
         dlSize.textContent = fmtMB(zip.size) + ' · 站点直链';
         if (j.version) dlVersion.textContent = 'v' + j.version;
+        if (j.source && dlGithub) dlGithub.href = j.source;
+        if (j.tag && dlNote) {
+          dlNote.textContent = /^test\./i.test(j.tag)
+            ? `当前是测试版（${j.tag}），不含自动更新；新版本发布后需要重新下载。`
+            : `当前版本 ${j.tag}，不含自动更新；新版本发布后需要重新下载。`;
+        }
         shaText.textContent = `Get-FileHash .\\${zip.name} -Algorithm SHA256`;
         if (zip.sha256) shaValue.textContent = 'SHA-256  ' + zip.sha256;
       })
