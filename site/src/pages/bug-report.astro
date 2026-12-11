@@ -45,6 +45,15 @@ const m = catalog.meta;
     .page-head h1 { font-family: var(--font-display); font-size: clamp(32px, 4.2vw, 46px); font-weight: 900; letter-spacing: -0.025em; margin-bottom: 12px; }
     .page-head p { font-size: 16px; color: var(--ink-2); }
     .form-card { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 36px; box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.08); margin-bottom: 64px; }
+    .diag-card { background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%); border: 1px solid var(--line); border-radius: 24px; padding: 28px 32px; margin-bottom: 22px; box-shadow: 0 18px 44px -24px rgba(15, 23, 42, 0.18); }
+    .diag-card h2 { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.015em; margin-bottom: 6px; }
+    .diag-lead { font-size: 13px; line-height: 1.7; color: var(--ink-3); margin-bottom: 18px; }
+    .diag-steps { list-style: none; display: grid; gap: 12px; counter-reset: diag-step; }
+    .diag-steps li { position: relative; padding-left: 40px; font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+    .diag-steps li::before { counter-increment: diag-step; content: counter(diag-step); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 9px; background: var(--ice-tint); color: var(--azure); font-family: var(--font-mono); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+    .diag-steps b { color: var(--ink); font-weight: 700; }
+    .diag-steps code { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); background: var(--mist); padding: 1px 6px; border-radius: 6px; word-break: break-all; }
+    .diag-note { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.7; color: var(--ink-3); }
     .field { margin-bottom: 24px; }
     .field-label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
     .req { color: var(--azure); margin-left: 4px; }
@@ -61,11 +70,19 @@ const m = catalog.meta;
     .dz-icon { width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; font-size: 22px; }
     .dz-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
     .dz-sub { font-size: 12px; color: var(--ink-3); }
+    .dropzone.compact { padding: 22px 20px; border-radius: 18px; }
+    .dz-icon.sm { width: 40px; height: 40px; margin-bottom: 10px; font-size: 18px; border-radius: 12px; }
+    .diag-file { display: none; margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: var(--mist); border: 1px solid var(--line); align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .diag-file.show { display: flex; }
+    .diag-file-info { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 13px; color: var(--ink-2); }
+    .diag-file-name { font-size: 13px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .diag-file-size { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
     .preview-box { display: none; margin-top: 16px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #0b101b; }
     .preview-box.show { display: block; }
     .preview-box img { width: 100%; max-height: 360px; object-fit: contain; display: block; }
     .preview-meta { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #0f172a; color: #cbd5e1; font-size: 12px; }
     .remove-btn { padding: 4px 10px; border-radius: 8px; background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .remove-btn.light { background: rgba(15, 23, 42, 0.07); color: var(--ink-2); }
     .repo-box { padding: 16px; border-radius: 16px; background: var(--mist); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
     .custom-repo-row { display: none; gap: 10px; }
     .custom-repo-row.show { display: grid; grid-template-columns: 1.5fr 1fr; }
@@ -78,6 +95,20 @@ const m = catalog.meta;
     .result-panel.show { display: block; }
     .result-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 14px; font-weight: 700; color: #4ade80; }
     .result-json { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: #bae6fd; background: rgba(255, 255, 255, 0.05); padding: 14px; border-radius: 12px; max-height: 280px; overflow: auto; }
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 28px); }
+      .page-head { padding: 40px 0 28px; }
+      .page-head h1 { font-size: 30px; }
+      .page-head p { font-size: 14px; }
+      .diag-card { padding: 22px 18px; border-radius: 20px; }
+      .diag-card h2 { font-size: 18px; }
+      .diag-steps li { padding-left: 34px; font-size: 13px; }
+      .form-card { padding: 24px 18px; border-radius: 22px; }
+      .diag-file-info { width: 100%; }
+      .diag-file-name { max-width: 100%; }
+      .submit-row { flex-direction: column; align-items: stretch; }
+      .submit-btn { width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -94,8 +125,19 @@ const m = catalog.meta;
   <main class="wrap">
     <div class="page-head">
       <h1>游戏 Bug 反馈</h1>
-      <p>遇到识别异常或浮窗错位？留下邮箱并附上游戏内截图，我们第一时间定位修复。</p>
+      <p>遇到识别异常或浮窗错位？留下邮箱并附上游戏内截图；也建议附上助手「设置 → 导出日志」生成的日志包，我们定位得快很多。</p>
     </div>
+
+    <section class="diag-card" aria-labelledby="diag-card-title">
+      <h2 id="diag-card-title">先导出助手日志，定位快很多</h2>
+      <p class="diag-lead">桌面端「导出日志」会把系统信息、脱敏后的运行日志和崩溃日志打成一个 zip，全程只在本机生成。</p>
+      <ol class="diag-steps">
+        <li>打开助手 <b>「设置」</b> 页，拉到最下面，点 <b>「导出日志」</b>。</li>
+        <li>日志包默认保存到系统 <b>「下载」</b> 文件夹，文件名形如 <code>aramhex-diagnostics-日期-时间.zip</code>（例 <code>aramhex-diagnostics-20261211-183000.zip</code>）。</li>
+        <li>回到本页，在下面表单的 <b>「助手日志包」</b> 里选择这个 zip，和游戏截图一起提交。</li>
+      </ol>
+      <p class="diag-note">日志包只在本机生成，不会自动上传；日志已去掉游戏账号名和电脑用户名。截图可能包含玩家昵称，请自行遮挡。</p>
+    </section>
 
     <form class="form-card" id="bug-form" novalidate data-version={m.release_version}>
       <div class="err-msg" id="err-msg"></div>
@@ -147,12 +189,29 @@ const m = catalog.meta;
       </div>
 
       <div class="field">
+        <div class="field-label"><span>助手日志包<span class="hint">（选填，强烈建议）</span></span><span class="hint">.zip，不超过 50 MB</span></div>
+        <div class="dropzone compact" id="diag-dropzone">
+          <input type="file" id="diag-input" accept=".zip,application/zip,application/x-zip-compressed" />
+          <div class="dz-icon sm">🗂️</div>
+          <div class="dz-title">点击选择或拖拽助手日志包到这里</div>
+          <div class="dz-sub">「设置 → 导出日志」生成的 .zip，服务端只校验文件头、不会解压</div>
+        </div>
+        <div class="diag-file" id="diag-file">
+          <div class="diag-file-info">
+            <span class="diag-file-name mono" id="diag-file-name">—</span>
+            <span class="diag-file-size" id="diag-file-size"></span>
+          </div>
+          <button type="button" class="remove-btn light" id="remove-diag">移除重选</button>
+        </div>
+      </div>
+
+      <div class="field">
         <label class="field-label" for="desc"><span>补充说明（选填）</span><span class="hint">如分辨率、是否开 HDR 等</span></label>
         <textarea class="textarea-input" id="desc" placeholder="简单描述遇到的情况…"></textarea>
       </div>
 
       <div class="submit-row">
-        <span class="hint mono">已接入同源接口：POST /api/v1/uploads/screenshot & /api/v1/bug-reports</span>
+        <span class="hint mono">已接入同源接口：POST /api/v1/uploads/screenshot & /api/v1/uploads/diagnostic & /api/v1/bug-reports</span>
         <button class="submit-btn" id="submit-btn" type="submit">提交 Bug 反馈</button>
       </div>
 
@@ -176,6 +235,11 @@ const m = catalog.meta;
     const customRepoRow = document.getElementById("custom-repo-row");
     const customRepoEl = document.getElementById("custom-repo");
     const customPathEl = document.getElementById("custom-path");
+    const diagDropzone = document.getElementById("diag-dropzone");
+    const diagInput = document.getElementById("diag-input");
+    const diagFileBox = document.getElementById("diag-file");
+    const diagFileName = document.getElementById("diag-file-name");
+    const diagFileSize = document.getElementById("diag-file-size");
     const errMsg = document.getElementById("err-msg");
     const resultPanel = document.getElementById("result-panel");
     const resultTicket = document.getElementById("result-ticket");
@@ -184,7 +248,10 @@ const m = catalog.meta;
 
     let selectedCategory = "hex";
     let selectedFile = null;
+    let selectedDiag = null;
     let imgDim = null;
+    const DIAG_MAX_BYTES = 50 * 1024 * 1024;
+    const DIAG_TARGET_PATH = "bug-reports/diagnostics";
 
     function showError(msg) {
       if (!msg) { errMsg.classList.remove("show"); return; }
@@ -217,6 +284,39 @@ const m = catalog.meta;
     window.addEventListener("paste", (e) => { const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/")); if (item) handleFile(item.getAsFile()); });
     document.getElementById("remove-img").addEventListener("click", () => { selectedFile = null; fileInput.value = ""; previewBox.classList.remove("show"); });
 
+    function formatSize(bytes) {
+      return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    function clearDiagSelection() {
+      selectedDiag = null;
+      diagInput.value = "";
+      diagFileBox.classList.remove("show");
+      diagFileName.textContent = "—";
+      diagFileSize.textContent = "";
+    }
+    function handleDiagFile(file) {
+      if (!file) return;
+      showError("");
+      if (!/\.zip$/i.test(file.name || "")) {
+        clearDiagSelection();
+        return showError("日志包仅支持 .zip 格式，请选择助手「导出日志」生成的文件");
+      }
+      if (file.size > DIAG_MAX_BYTES) {
+        clearDiagSelection();
+        return showError("日志包超过 50 MB，请确认选择的是助手「导出日志」生成的 zip");
+      }
+      selectedDiag = file;
+      diagFileName.textContent = file.name;
+      diagFileSize.textContent = formatSize(file.size);
+      diagFileBox.classList.add("show");
+    }
+    diagDropzone.addEventListener("click", () => diagInput.click());
+    diagInput.addEventListener("change", () => { if (diagInput.files[0]) handleDiagFile(diagInput.files[0]); });
+    diagDropzone.addEventListener("dragover", (e) => { e.preventDefault(); diagDropzone.classList.add("dragover"); });
+    diagDropzone.addEventListener("dragleave", () => diagDropzone.classList.remove("dragover"));
+    diagDropzone.addEventListener("drop", (e) => { e.preventDefault(); diagDropzone.classList.remove("dragover"); if (e.dataTransfer.files[0]) handleDiagFile(e.dataTransfer.files[0]); });
+    document.getElementById("remove-diag").addEventListener("click", () => { clearDiagSelection(); showError(""); });
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault(); showError("");
       const email = emailEl.value.trim();
@@ -246,6 +346,30 @@ const m = catalog.meta;
         const upJson = await upRes.json();
         if (!upRes.ok) throw new Error(upJson?.error?.message || `截图上传失败 (${upRes.status})`);
 
+        let diagnostics = null;
+        if (selectedDiag) {
+          submitBtn.textContent = "上传日志包中…";
+          const diagRes = await fetch("/api/v1/uploads/diagnostic", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/zip",
+              "X-Filename": encodeURIComponent(selectedDiag.name || "aramhex-diagnostics.zip"),
+              "X-Target-Repo": targetRepo,
+              "X-Target-Branch": "main",
+              "X-Target-Path": DIAG_TARGET_PATH,
+            },
+            body: selectedDiag,
+          });
+          let diagJson = null;
+          try { diagJson = await diagRes.json(); } catch { diagJson = null; }
+          if (!diagRes.ok) {
+            const detail = diagJson?.error?.message || `HTTP ${diagRes.status}`;
+            throw new Error(`日志包上传失败：${detail}（可先移除日志包，只提交截图）`);
+          }
+          diagnostics = diagJson;
+        }
+
+        submitBtn.textContent = "提交工单中…";
         const res = await fetch("/api/v1/bug-reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -256,6 +380,7 @@ const m = catalog.meta;
             app_version: form.dataset.version || "1.3.0-test.14",
             upload_target: { repo: targetRepo, branch: "main", path_prefix: targetPath },
             screenshot: { ...upJson, dimensions: imgDim },
+            diagnostics,
           }),
         });
         const data = await res.json();

@@ -5,6 +5,7 @@
  * - 托管 Astro 官网静态产物（site/dist）
  * - 提供只读数据 API（/api/*），数据源为 shared/data/catalog.json，文件变更后自动热加载
  * - 提供安装包直链下载（/api/releases 清单 + /download/<文件>，文件放在挂载进来的 releases 目录）
+ * - 支持游戏 Bug 反馈：截图上传（≤10 MB）、助手日志包上传（.zip，≤50 MB）、工单落盘
  * - 支持 ETag / 304、gzip、CORS，适合放在 frpc / Nginx 反向代理之后
  *
  * 环境变量：
@@ -619,8 +620,10 @@ function buildReleases(releasesDir, log, { rateKbps = 0, maxPerIp = 4 } = {}) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 游戏 Bug 反馈与截图上传接口（POST /api/v1/uploads/screenshot &      */
-/* POST /api/v1/bug-reports）                                          */
+/* 游戏 Bug 反馈接口                                                   */
+/*   POST /api/v1/uploads/screenshot  游戏截图（PNG/JPG/WebP，≤10 MB） */
+/*   POST /api/v1/uploads/diagnostic  助手日志包（.zip，≤50 MB）        */
+/*   POST /api/v1/bug-reports         提交工单（截图 + 日志包引用）     */
 /* ------------------------------------------------------------------ */
 
 const BUG_ALLOWED_MIME = new Map([
@@ -629,6 +632,11 @@ const BUG_ALLOWED_MIME = new Map([
   ["image/webp", ".webp"],
 ]);
 const BUG_MAX_BYTES = 10 * 1024 * 1024;
+
+/* 助手日志包：桌面端「设置 → 导出日志」生成的 zip，只校验文件头，不解压 */
+const DIAG_ALLOWED_MIME = new Set(["application/zip", "application/x-zip-compressed"]);
+const DIAG_MAX_BYTES = 50 * 1024 * 1024;
+const DIAG_DEFAULT_PATH = "bug-reports/diagnostics";
 
 /** 真实文件头魔数校验（防伪造 Content-Type 上传恶意脚本） */
 function verifyImageMagicBytes(buf, mime) {
@@ -645,6 +653,13 @@ function verifyImageMagicBytes(buf, mime) {
       && buf.subarray(8, 12).toString("ascii") === "WEBP";
   }
   return false;
+}
+
+/** zip 魔数校验：普通 zip 以 PK\x03\x04 开头，空 zip 以 PK\x05\x06 开头 */
+function verifyZipMagicBytes(buf) {
+  if (!buf || buf.length < 4) return false;
+  return buf[0] === 0x50 && buf[1] === 0x4b
+    && ((buf[2] === 0x03 && buf[3] === 0x04) || (buf[2] === 0x05 && buf[3] === 0x06));
 }
 
 /** 轻量内存滑动窗口 IP 限流器（防 CC / 接口高频刷爆，带键上限防内存膨胀） */
@@ -682,16 +697,22 @@ function readBodyBuffer(req, maxBytes) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
+    let overflowed = false;
     req.on("data", chunk => {
+      if (overflowed) return; // 超限后只排空请求体，不再占内存
       total += chunk.length;
       if (total > maxBytes) {
-        req.destroy();
+        overflowed = true;
+        chunks.length = 0;
+        // 不 destroy socket：让调用方能先把 413 响应发出去，客户端才看得到具体文案
         reject(Object.assign(new Error("payload_too_large"), { status: 413 }));
         return;
       }
       chunks.push(chunk);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("end", () => {
+      if (!overflowed) resolve(Buffer.concat(chunks));
+    });
     req.on("error", reject);
   });
 }
@@ -747,6 +768,53 @@ function buildBugReportHandler(bugReportsDir, log) {
       return res.end(payload);
     }
 
+    if (url.pathname === "/api/v1/uploads/diagnostic") {
+      const mime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+      if (!DIAG_ALLOWED_MIME.has(mime)) {
+        return apiError(req, res, 400, "invalid_mime", "日志包仅支持 .zip（application/zip）格式");
+      }
+      const rawName = decodeURIComponent(String(req.headers["x-filename"] || "aramhex-diagnostics.zip"));
+      if (path.extname(rawName).toLowerCase() !== ".zip") {
+        return apiError(req, res, 400, "invalid_extension", "日志包文件名必须以 .zip 结尾");
+      }
+      const buf = await readBodyBuffer(req, DIAG_MAX_BYTES);
+      if (!buf.length) {
+        return apiError(req, res, 400, "empty_file", "上传文件为空");
+      }
+      if (!verifyZipMagicBytes(buf)) {
+        return apiError(req, res, 400, "invalid_zip_signature", "文件头校验失败：请上传助手「导出日志」生成的真实 .zip 日志包");
+      }
+      const targetRepo = sanitizeSegment(req.headers["x-target-repo"], "WUYUPENGG/aramhex");
+      const targetBranch = sanitizeSegment(req.headers["x-target-branch"], "main");
+      const targetPath = sanitizeSegment(req.headers["x-target-path"], DIAG_DEFAULT_PATH);
+      const safeBase = path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, "_");
+      const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+      const assetId = `diag_${Date.now()}_${sha256.slice(0, 8)}`;
+
+      const repoSlug = targetRepo.replace(/\//g, "__");
+      const outDir = path.join(bugReportsDir, repoSlug, "diagnostics");
+      fs.mkdirSync(outDir, { recursive: true });
+      const fileName = `${assetId}_${safeBase.endsWith(".zip") ? safeBase : safeBase + ".zip"}`;
+      const absPath = path.join(outDir, fileName);
+      fs.writeFileSync(absPath, buf);
+
+      log(`[bug-upload] repo=${targetRepo} kind=diagnostic asset=${assetId} bytes=${buf.length}`);
+      const payload = JSON.stringify({
+        ok: true,
+        asset_id: assetId,
+        kind: "diagnostic",
+        target_repo: targetRepo,
+        target_branch: targetBranch,
+        repo_path: `${targetPath}/${fileName}`,
+        local_path: path.relative(REPO_ROOT, absPath),
+        mime_type: mime,
+        size_bytes: buf.length,
+        sha256,
+      });
+      res.writeHead(201, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(payload);
+    }
+
     if (url.pathname === "/api/v1/bug-reports") {
       const buf = await readBodyBuffer(req, 512 * 1024);
       let body;
@@ -774,6 +842,7 @@ function buildBugReportHandler(bugReportsDir, log) {
           path_prefix: sanitizeSegment(body?.upload_target?.path_prefix, "bug-reports/screenshots"),
         },
         screenshot: body.screenshot || null,
+        diagnostics: body.diagnostics || null,
       };
       const repoSlug = targetRepo.replace(/\//g, "__");
       const ticketDir = path.join(bugReportsDir, repoSlug, "tickets");
@@ -869,7 +938,11 @@ export function createAppServer(options = {}) {
       return apiError(req, res, 400, "bad_request", "非法 URL");
     }
 
-    if (req.method === "POST" && (url.pathname === "/api/v1/uploads/screenshot" || url.pathname === "/api/v1/bug-reports")) {
+    if (req.method === "POST" && (
+      url.pathname === "/api/v1/uploads/screenshot"
+      || url.pathname === "/api/v1/uploads/diagnostic"
+      || url.pathname === "/api/v1/bug-reports"
+    )) {
       // 上传与提交接口采用更严格的 10 分钟窗口限流
       const upLim = uploadLimiter.check(clientIp);
       if (!upLim.allowed) {
@@ -879,8 +952,14 @@ export function createAppServer(options = {}) {
       Promise.resolve(handleBugPost(req, res, url)).catch(err => {
         const status = err?.status || 500;
         log(`[error] POST ${req.url} ${err.stack || err}`);
-        if (!res.headersSent) apiError(req, res, status, status === 413 ? "payload_too_large" : "internal_error", status === 413 ? "截图大小超过 10 MB 限制" : "服务器内部错误");
-        else res.destroy();
+        if (!res.headersSent) {
+          const tooLargeMsg = url.pathname === "/api/v1/uploads/diagnostic"
+            ? "日志包大小超过 50 MB 限制"
+            : url.pathname === "/api/v1/bug-reports"
+              ? "提交内容过大，请精简描述后重试"
+              : "截图大小超过 10 MB 限制";
+          apiError(req, res, status, status === 413 ? "payload_too_large" : "internal_error", status === 413 ? tooLargeMsg : "服务器内部错误");
+        } else res.destroy();
       });
       return;
     }
