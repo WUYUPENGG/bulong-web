@@ -56,6 +56,21 @@ scripts/publish_release.sh test.34 --fetch-only   # 只下载 + 校验到本地
 
 `preview/` 是旧的本地预览页，不会跟着 `site/` 一起更新；看最新效果用 `cd site && npm run dev`。
 
+## Bug 反馈接口
+
+Bug 反馈页（`site/src/pages/bug-report.astro`）由 `server/server.mjs` 同源提供三个 POST 接口，无需额外后端：
+
+| 接口 | 用途 | 限制 |
+| --- | --- | --- |
+| `POST /api/v1/uploads/screenshot` | 游戏内截图上传，落盘到 `BUG_REPORTS_DIR/<repo>/screenshots/` | PNG / JPG / WebP，≤ 10 MB，校验真实图片文件头 |
+| `POST /api/v1/uploads/diagnostic` | 助手「设置 → 导出日志」生成的日志包上传，落盘到 `BUG_REPORTS_DIR/<repo>/diagnostics/` | `.zip`（`application/zip`、`application/x-zip-compressed`），≤ 50 MB，只校验 `PK\x03\x04` / `PK\x05\x06` 文件头，不解压 |
+| `POST /api/v1/bug-reports` | 提交工单，落盘到 `BUG_REPORTS_DIR/<repo>/tickets/<ticket_id>.json` | JSON 请求体 ≤ 512 KB |
+
+- 两个上传接口都用 `X-Filename`、`X-Target-Repo`、`X-Target-Branch`、`X-Target-Path` 头描述文件去向；日志包归档目录固定为 `bug-reports/diagnostics/`，文件名形如 `diag_<时间戳>_<sha256 前 8 位>_<清洗后的原文件名>`。
+- 上传成功返回 201 JSON（`asset_id` / `repo_path` / `local_path` / `size_bytes` / `sha256` 等）；日志包额外带 `kind: "diagnostic"`。
+- 页面表单里的「助手日志包（选填）」字段对应 `/api/v1/uploads/diagnostic`，提交工单时把接口返回的 JSON 原样放进 `diagnostics`，没选日志包则为 `null`。日志包在桌面端本机生成、不会自动上传，玩家自行决定是否附加。
+- 服务端不解压日志包，也不新增依赖；Nginx 的 `client_max_body_size` 要放到 52m 左右才够日志包（50 MB）上传。
+
 ## 远端配置
 
 `origin` 只指向 GitHub 仓库 `WUYUPENGG/bulong-web`，仓库只保存源码，不在 GitHub 上构建或发布：
@@ -94,7 +109,7 @@ Nginx 侧要点：
 
 - `proxy_pass http://127.0.0.1:8080;`
 - 转发 `Host`、`X-Forwarded-For`、`X-Forwarded-Proto`（服务端按 `X-Forwarded-For` 做限流）
-- `client_max_body_size 12m;`（截图上传上限 10 MB）
+- `client_max_body_size 52m;`（截图上传 10 MB、助手日志包 50 MB）
 - 上线后把 `miniprogram/config.js` 的 `trial` / `release` 填成公网 HTTPS 域名，并在小程序后台配置 request 合法域名
 
 ## 合规与数据边界
