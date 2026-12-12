@@ -1,4 +1,7 @@
 ---
+import ButtonMotion from "../components/ButtonMotion.astro";
+import HexShowcase from "../components/HexShowcase.astro";
+import DemoPlayer from "../components/DemoPlayer.astro";
 import catalog from "../../../shared/data/catalog.json";
 
 const m = catalog.meta;
@@ -20,7 +23,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
   <link rel="icon" type="image/png" sizes="256x256" href="/assets/brand-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <style>
+  <style is:global>
     :root {
       --canvas: #070a10;
       --mist: #0b1019;
@@ -69,25 +72,23 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     /* Top Frosted Dark Nav */
     .nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      height: 52px;
+      height: 64px;
       background: rgba(7, 10, 16, 0.78);
       backdrop-filter: saturate(180%) blur(20px);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       border-bottom: 1px solid var(--line);
     }
-    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .nav-inner { width: min(1220px, 89%); height: 100%; display: flex; align-items: center; justify-content: space-between; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; color: var(--ink); }
     .brand img { width: 26px; height: 26px; border-radius: 6px; }
     .nav-links { display: flex; gap: 32px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
-    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover { color: var(--accent); }
     .nav-actions { display: flex; gap: 10px; align-items: center; }
 
     .pill-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       border-radius: 12px; font-weight: 700;
-      transition: transform 0.18s var(--ease-snappy), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .pill-btn:active { transform: scale(0.97); }
     .pill-btn.sm { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
     .pill-btn.lg { height: 48px; padding: 0 28px; font-size: 15px; border-radius: 14px; }
     .pill-btn.primary {
@@ -97,7 +98,6 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       box-shadow: 0 8px 24px rgba(16, 185, 129, 0.26);
     }
     .pill-btn.primary:hover {
-      transform: translateY(-1px);
       box-shadow: 0 12px 30px rgba(52, 211, 153, 0.36);
       filter: brightness(1.05);
     }
@@ -109,7 +109,6 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     .pill-btn.ghost:hover {
       background: rgba(255, 255, 255, 0.1);
       border-color: rgba(255, 255, 255, 0.3);
-      transform: translateY(-1px);
     }
     .pill-btn.soft {
       background: rgba(255, 255, 255, 0.06);
@@ -123,27 +122,12 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     }
 
     /* Apple Dark Chapter Typography */
-    .chapter { padding: 104px 0 0; text-align: center; background: var(--canvas); }
-    .chapter.hero {
-      padding: 118px 0 0;
-      background:
-        radial-gradient(ellipse 75% 40% at 50% 0%, rgba(16, 185, 129, 0.12), transparent 72%),
-        var(--canvas);
-    }
+    .chapter { padding: 100px 0 0; text-align: center; background: var(--canvas); }
+    #recording { padding-top: 78px; }
+    #champ .feature-row { padding-top: 38px; }
     .chapter.mist { background: var(--mist); }
     .chapter.padded { padding: 104px 0; }
     .chapter-head { max-width: min(1140px, 94vw); margin: 0 auto 44px; padding: 0 24px; }
-    .chapter-head h1 {
-      font-family: var(--font-display);
-      font-size: clamp(34px, 4.4vw, 58px);
-      font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-      margin-bottom: 16px;
-      -webkit-font-smoothing: auto;
-      -webkit-text-stroke: 0.85px currentColor;
-    }
     .chapter-head h2 {
       font-family: var(--font-display);
       font-size: clamp(28px, 3.5vw, 46px);
@@ -161,85 +145,6 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       color: var(--ink-2);
       line-height: 1.5;
     }
-    .status-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 7px 16px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 22px;
-    }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.2); }
-    .hero-ctas { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 28px 0 14px; }
-    .hero-note { font-size: 13px; font-weight: 500; color: var(--ink-3); }
-
-    /* ============================================================
-       NATIVE-RES NON-STRETCHED VIDEO WITH 4-SIDE FEATHERED BLACK BLEND
-       Strictly capped at <= 1180px (native 1280px source, ZERO upscaling blur!)
-       Soft 4-direction vignette melts edges seamlessly into dark background.
-       ============================================================ */
-    .fullbleed-stage {
-      --stage-bg: var(--canvas);
-      position: relative;
-      width: 100%;
-      background: var(--stage-bg);
-      padding: 8px 24px 0;
-      overflow: hidden;
-    }
-    .chapter.mist .fullbleed-stage { --stage-bg: var(--mist); }
-
-    .fullbleed-viewport {
-      position: relative;
-      width: 100%;
-      max-width: 1180px; /* Never stretch past native 1280x720 source! */
-      margin: 0 auto;
-      aspect-ratio: 16 / 9;
-      overflow: hidden;
-      background: var(--stage-bg);
-      cursor: pointer;
-      user-select: none;
-    }
-    .stage-bg, .stage-video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: var(--stage-bg);
-      transition: filter 0.7s var(--ease-apple), transform 0.8s var(--ease-apple), opacity 0.4s ease;
-    }
-
-    /* 4-direction soft feathered black edge blend — melts video seamlessly into dark canvas */
-    .fullbleed-viewport::before {
-      content: "";
-      position: absolute;
-      inset: -1px;
-      z-index: 6;
-      pointer-events: none;
-      background:
-        linear-gradient(180deg, var(--stage-bg) 0%, transparent 11%, transparent 82%, var(--stage-bg) 100%),
-        linear-gradient(90deg, var(--stage-bg) 0%, transparent 9%, transparent 91%, var(--stage-bg) 100%);
-    }
-    .fullbleed-viewport::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 6;
-      pointer-events: none;
-      box-shadow: inset 0 0 72px 26px var(--stage-bg);
-    }
-    /* Clean Under-Stage Control Dock — zero overlap with video, crisp segmented bar + separate replay */
-    .stage-dock {
-      position: relative;
-      z-index: 20;
-      width: 100%;
-      max-width: 1180px;
-      margin: 18px auto 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .dock-left { display: inline-flex; align-items: center; gap: 12px; }
     .mode-switch {
       display: inline-flex;
       padding: 3px;
@@ -258,68 +163,17 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       transition: all 0.2s var(--ease-snappy);
       white-space: nowrap;
     }
+    #lineup-switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; }
+    #lineup-switch::before {
+      content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 4.5px);
+      border-radius: 9px; background: #ffffff1e; border: 1px solid var(--accent-border);
+      box-sizing: border-box; transition: transform .26s var(--ease-apple);
+    }
+    .is-tab #lineup-switch::before { transform: translateX(calc(100% + 3px)); }
     .mode-btn:hover { color: #e2e8f0; }
     .mode-btn.active {
-      background: rgba(255, 255, 255, 0.12);
       color: #f8fafc;
-      border-color: rgba(95, 211, 141, 0.48);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
     }
-    .ctrl-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 16px; border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #e2e8f0;
-      font-size: 13px; font-weight: 600; white-space: nowrap;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-    }
-    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.26); transform: translateY(-1px); }
-    .ctrl-btn:active { transform: scale(0.97); }
-    .ctrl-caption {
-      font-size: 13px; font-weight: 500; color: #94a3b8;
-      white-space: nowrap;
-    }
-
-    /* ============================================================
-       SPOTLIGHT OVERLAY + SMOOTH ZOOM FOCUS (for Live Video Mode)
-       ============================================================ */
-    .video-zoom-layer {
-      position: absolute;
-      inset: 0;
-      transform: scale(1) translateY(0%);
-      transform-origin: 48% 46%;
-      transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
-      will-change: transform;
-    }
-    .hex-vp.is-spotlight .video-zoom-layer {
-      transform: scale(1.22) translateY(3.5%);
-    }
-    .spotlight-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1);
-      /* Center bright ellipse over the 3 Hex cards, dimming messy edges & right-side panels */
-      background: radial-gradient(
-        ellipse 46% 52% at 48% 45%,
-        rgba(7, 10, 16, 0) 0%,
-        rgba(7, 10, 16, 0.18) 58%,
-        rgba(7, 10, 16, 0.78) 88%,
-        rgba(7, 10, 16, 0.92) 100%
-      );
-    }
-    .hex-vp.mode-video.is-spotlight .spotlight-overlay { opacity: 1; }
-
-    /* Mode switching visibility */
-    .hex-vp.mode-video .flip-stage { opacity: 0; pointer-events: none; transform: scale(0.98); }
-    .hex-vp.mode-video .video-zoom-layer { opacity: 1; }
-    .hex-vp:not(.mode-video) .video-zoom-layer,
-    .hex-vp:not(.mode-video) .spotlight-overlay { opacity: 0; pointer-events: none; }
-    .hex-vp:not(.mode-video) .flip-stage { opacity: 1; pointer-events: auto; transform: scale(1); }
-
     /* Under-stage minimal 3-column caption strip */
     .caption-strip {
       display: grid;
@@ -337,194 +191,6 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       margin-bottom: 6px;
     }
     .cap-col span { font-size: 14px; color: var(--ink-2); line-height: 1.55; }
-
-    /* ============================================================
-       REAL-GAME-BACKDROP 3D FLIP STAGE
-       Uses real hex-offer.webp zoomed & cropped tightly onto center 3 cards,
-       dimmed edges + snappy tool-like flip (380ms, 65ms stagger) + bold data overlay.
-       ============================================================ */
-    .flip-stage {
-      position: absolute;
-      inset: 0;
-      z-index: 5;
-      overflow: hidden;
-      background: #070a10;
-      transition: opacity 0.35s var(--ease-apple);
-    }
-    /* Zoomed real game coordinate container: crops out HP bar, minimap & clutter, focuses on center 3 cards */
-    .flip-scene-zoom {
-      position: absolute;
-      inset: 0;
-      transform: scale(1.36) translateY(7%);
-      transform-origin: 50% 42%;
-    }
-    .flip-real-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      filter: brightness(0.45) blur(3px) saturate(0.85);
-      transition: filter 0.42s var(--ease-snappy);
-    }
-    .flip-stage.is-flipped .flip-real-bg {
-      filter: brightness(0.88) blur(0px) saturate(1.04);
-    }
-    /* Vignette over the zoomed real backdrop to cleanly frame the 3 cards */
-    .flip-vignette {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background: radial-gradient(
-        ellipse 56% 58% at 50% 43%,
-        rgba(7, 10, 16, 0) 0%,
-        rgba(7, 10, 16, 0.25) 62%,
-        rgba(7, 10, 16, 0.92) 100%
-      );
-    }
-    .flip-deck {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      perspective: 1200px;
-    }
-    /* Exact pixel-calibrated coordinates of the 3 real cards in hex-offer.webp */
-    .flip-slot {
-      position: absolute;
-      top: 17.92%;
-      width: 16.56%;
-      height: 48.61%;
-      transform-style: preserve-3d;
-    }
-    .flip-slot[data-card="0"] { left: 22.50%; }
-    .flip-slot[data-card="1"] { left: 41.72%; }
-    .flip-slot[data-card="2"] { left: 60.86%; }
-
-    .flip-card {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      transform: rotateY(0deg);
-      transition: transform 380ms var(--ease-snappy);
-      will-change: transform;
-    }
-    /* Snappy, tool-like stagger: 0ms / 65ms / 130ms */
-    .flip-stage.is-flipped .flip-slot[data-card="0"] .flip-card { transform: rotateY(180deg); transition-delay: 0ms; }
-    .flip-stage.is-flipped .flip-slot[data-card="1"] .flip-card { transform: rotateY(180deg); transition-delay: 65ms; }
-    .flip-stage.is-flipped .flip-slot[data-card="2"] .flip-card { transform: rotateY(180deg); transition-delay: 130ms; }
-
-    .f-face {
-      position: absolute;
-      inset: 0;
-      border-radius: 10px;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      overflow: hidden;
-    }
-    .f-back {
-      background:
-        radial-gradient(circle at 50% 38%, rgba(95, 211, 141, 0.16), rgba(12, 16, 26, 0.96) 70%),
-        linear-gradient(160deg, #161f32 0%, #0b101b 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .f-back-rune {
-      width: 38px; height: 38px; border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      background: rgba(255, 255, 255, 0.06);
-      display: grid; place-items: center;
-      color: #e2e8f0; font-size: 16px;
-    }
-    .f-back-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: rgba(226, 232, 240, 0.65); }
-
-    /* Real cropped game card front from /assets/screens/hex-offer.webp */
-    .f-front {
-      transform: rotateY(180deg);
-      background-repeat: no-repeat;
-      background-size: 603.86% 205.72%;
-      transition: box-shadow 0.25s ease;
-    }
-    .flip-slot[data-card="0"] .f-front { background-position: 26.97% 34.87%; }
-    .flip-slot[data-card="1"] .f-front { background-position: 50.00% 34.87%; }
-    .flip-slot[data-card="2"] .f-front { background-position: 72.94% 34.87%; }
-
-    .flip-stage.is-detected .flip-slot[data-card="1"] .f-front {
-      box-shadow: 0 0 0 2px var(--ov-best), 0 0 32px rgba(95, 211, 141, 0.45);
-    }
-    .f-front::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 28%, rgba(95, 211, 141, 0.34) 50%, transparent 72%);
-      transform: translateX(-140%);
-      pointer-events: none;
-    }
-    .flip-stage.is-detected .flip-slot[data-card="1"] .f-front::after {
-      animation: bestSheen 680ms var(--ease-snappy) forwards;
-    }
-    @keyframes bestSheen {
-      0% { transform: translateX(-140%); }
-      100% { transform: translateX(140%); }
-    }
-
-    /* Upgraded Frosted Obsidian Glass OCR Overlay Badge (specular top edge + inner luminance) */
-    .real-hex-badge {
-      position: absolute;
-      left: 50%;
-      top: 22.5%;
-      transform: translateX(-50%) translateY(6px) scale(0.94);
-      width: 94%;
-      padding: 7px 8px 8px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(18, 25, 38, 0.94) 0%, rgba(9, 13, 21, 0.97) 100%);
-      backdrop-filter: blur(14px) saturate(150%);
-      -webkit-backdrop-filter: blur(14px) saturate(150%);
-      text-align: center;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 4;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 24px rgba(0, 0, 0, 0.65);
-      transition: opacity 0.22s var(--ease-snappy), transform 0.26s var(--ease-snappy);
-    }
-    .real-hex-badge.best {
-      border: 1.5px solid rgba(95, 211, 141, 0.92);
-      box-shadow:
-        inset 0 1px 0 rgba(167, 243, 208, 0.35),
-        0 0 22px rgba(95, 211, 141, 0.36),
-        0 12px 26px rgba(0, 0, 0, 0.68);
-    }
-    .real-hex-badge.ok {
-      border: 1px solid rgba(125, 211, 252, 0.55);
-    }
-    .real-hex-badge.reroll {
-      border: 1px solid rgba(255, 122, 107, 0.55);
-    }
-
-    .flip-stage.is-detected .flip-slot[data-card="0"] .real-hex-badge { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); transition-delay: 0ms; }
-    .flip-stage.is-detected .flip-slot[data-card="1"] .real-hex-badge { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); transition-delay: 55ms; }
-    .flip-stage.is-detected .flip-slot[data-card="2"] .real-hex-badge { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); transition-delay: 105ms; }
-
-    .rhb-head { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 3px; }
-    .rhb-verdict {
-      font-size: 10px; font-weight: 800; padding: 1.5px 6px; border-radius: 5px;
-      letter-spacing: 0.02em;
-    }
-    .real-hex-badge.best   .rhb-verdict { background: rgba(95, 211, 141, 0.2); color: #6ee7b7; }
-    .real-hex-badge.ok     .rhb-verdict { background: rgba(125, 211, 252, 0.16); color: #7dd3fc; }
-    .real-hex-badge.reroll .rhb-verdict { background: rgba(255, 122, 107, 0.16); color: #fca5a5; }
-
-    .rhb-delta { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
-    .real-hex-badge.best   .rhb-delta { color: #5fd38d; }
-    .real-hex-badge.ok     .rhb-delta { color: #bae6fd; }
-    .real-hex-badge.reroll .rhb-delta { color: #fca5a5; font-size: 11px; }
-    .rhb-line { font-size: 9.5px; color: #cbd5e1; line-height: 1.35; white-space: nowrap; }
-    .rhb-line strong { font-size: 10.5px; font-weight: 700; color: #ffffff; }
 
     /* Bento & Download */
     .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; text-align: left; }
@@ -636,6 +302,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       font-size: 11px; color: var(--ink-2);
     }
     .sha-copy { padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink); flex-shrink: 0; }
+    .sha-copy.copied { color: #9fffd9; background: var(--accent-soft); border-color: var(--accent-border); }
     .sha-row + .sha-row { margin-top: 8px; }
     .sha-row code { overflow-wrap: anywhere; }
     .dl-note { margin-top: 12px; font-size: 12px; color: var(--ink-3); }
@@ -652,15 +319,31 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     .foot-beian a:hover { color: var(--ink); }
 
     @media (max-width: 960px) {
-      .nav-links, .ctrl-caption { display: none; }
+      .nav-links { display: none; }
       .caption-strip, .dl-card { grid-template-columns: 1fr; }
       .b-card.span-7, .b-card.span-6, .b-card.span-5 { grid-column: span 12; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .lineup-cols { grid-template-columns: 1fr; }
     }
+    @media (max-width: 600px) {
+      .nav { height: 54px; }
+      .chapter-head { padding: 0 6px; margin-bottom: 28px; text-wrap: balance; }
+      .chapter-head p { font-size: 15px; }
+      .wrap { width: calc(100% - 32px); }
+      .b-card, .dl-card, .lineup-board { padding: 18px; }
+      .morph-frame { max-width: 100%; }
+      .kpi-val { font-size: 22px; white-space: nowrap; }
+      .kpi-tile { padding: 12px 6px; }
+      .dl-title { flex-wrap: wrap; }
+      .dl-title h2 { font-size: 22px; }
+      .steps-card { padding: 16px; }
+      .lineup-row { flex-wrap: wrap; }
+      .mode-btn { padding-inline: 8px; }
+    }
   </style>
 </head>
 <body>
+  <ButtonMotion />
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#">
@@ -668,7 +351,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
         <span>好哥们布隆</span>
       </a>
       <nav class="nav-links">
-        <a href="#hex">海克斯三选一</a>
+        <a href="#recording">海克斯三选一</a>
         <a href="#champ">选人补位</a>
         <a href="#shop">商店出装</a>
         <a href="#experience">全屏体验</a>
@@ -680,101 +363,17 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     </div>
   </header>
 
-  <!-- CHAPTER 1: FULL-BLEED HEX STAGE -->
-  <section class="chapter hero" id="hex">
+  <HexShowcase patch={m.patch} wan={wan} />
+
+  <section class="chapter" id="recording">
     <div class="chapter-head">
-      <div class="status-chip">
-        <span class="live-dot"></span>
-        <span>{m.patch} 最新版本 · {wan}万+ 局真实胜率</span>
-      </div>
-      <h1>好哥们布隆，你的海斗游戏搭子</h1>
-      <p>画面识别为主，全程不向游戏客户端写入任何数据；两项本机只读查询可在设置里一键关闭</p>
-      <div class="hero-ctas">
-        <a class="pill-btn lg primary" href="#download">下载 Windows 便携版</a>
-        <button class="pill-btn lg ghost" id="hero-replay" type="button">体验 3D 翻牌 ↻</button>
-      </div>
-      <div class="hero-note">Windows 10/11 64 位 · 解压即用 · 不写客户端数据 · 无广告 · 公开源码 MIT</div>
+      <h2>海克斯三选一，一眼看懂</h2>
+      <p>实机演示 · 识别当前英雄，标出推荐和胜率</p>
     </div>
-
-    <div class="fullbleed-stage">
-      <div class="fullbleed-viewport hex-vp mode-video" id="hex-vp" title="点击暂停/播放实机视频，或切换 3D 翻牌体验">
-        <!-- Mode 1: Real Gameplay Video with Timeline Spotlight + Smooth Zoom Focus -->
-        <div class="video-zoom-layer" id="hex-zoom-layer">
-          <video class="stage-video" id="hex-video" src="/assets/videos/hex-offer-demo.mp4" poster="/assets/screens/hex-offer-live.webp" autoplay muted loop playsinline></video>
-        </div>
-        <div class="spotlight-overlay" aria-hidden="true"></div>
-
-        <!-- Mode 2: Real Game Backdrop Cropped onto Center 3 Cards + Snappy Tool Overlay -->
-        <div class="flip-stage" id="flip-stage">
-          <div class="flip-scene-zoom">
-            <img class="flip-real-bg" src="/assets/screens/hex-offer.webp" alt="海克斯三选一实机环境" />
-            <div class="flip-vignette" aria-hidden="true"></div>
-            <div class="flip-deck">
-              <!-- Card 0: 沃格勒特的巫师帽 (Real Graves data: non-AP hero, no valid sample -> 可考虑刷新) -->
-              <div class="flip-slot" data-card="0">
-                <div class="flip-card">
-                  <div class="f-face f-back">
-                    <div class="f-back-rune">✦</div>
-                    <div class="f-back-label">棱彩</div>
-                  </div>
-                  <div class="f-face f-front" style="background-image:url('/assets/screens/hex-offer.webp');"></div>
-                </div>
-                <div class="real-hex-badge reroll">
-                  <div class="rhb-head"><span class="rhb-verdict">可考虑刷新</span></div>
-                  <div class="rhb-line">格雷福斯 · 无有效适配样本</div>
-                </div>
-              </div>
-
-              <!-- Card 1: 巨人杀手 (Real Graves data: BEST PICK +2.2, 53.5%, Rank 8/46, 10.9万局) -->
-              <div class="flip-slot" data-card="1">
-                <div class="flip-card">
-                  <div class="f-face f-back">
-                    <div class="f-back-rune">✦</div>
-                    <div class="f-back-label">棱彩</div>
-                  </div>
-                  <div class="f-face f-front" style="background-image:url('/assets/screens/hex-offer.webp');"></div>
-                </div>
-                <div class="real-hex-badge best">
-                  <div class="rhb-head"><span class="rhb-verdict">首选</span><span class="rhb-delta mono">+2.2</span></div>
-                  <div class="rhb-line">胜率 <strong class="mono">53.5%</strong> · 第<span class="mono">8/46</span> · <span class="mono">10.9</span>万局</div>
-                </div>
-              </div>
-
-              <!-- Card 2: 弹跳蜜蜂 (Real Graves data: OK +0.2, 51.5%, Rank 11/46, 9.1万局) -->
-              <div class="flip-slot" data-card="2">
-                <div class="flip-card">
-                  <div class="f-face f-back">
-                    <div class="f-back-rune">✦</div>
-                    <div class="f-back-label">棱彩</div>
-                  </div>
-                  <div class="f-face f-front" style="background-image:url('/assets/screens/hex-offer.webp');"></div>
-                </div>
-                <div class="real-hex-badge ok">
-                  <div class="rhb-head"><span class="rhb-verdict">可选</span><span class="rhb-delta mono">+0.2</span></div>
-                  <div class="rhb-line">胜率 <strong class="mono">51.5%</strong> · 第<span class="mono">11/46</span> · <span class="mono">9.1</span>万局</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Clean Segmented Control Bar + Separate Replay Button (Zero Overlap) -->
-      <div class="stage-dock" id="hex-controls">
-        <div class="dock-left">
-          <div class="mode-switch" id="hex-mode-switch" role="tablist" aria-label="演示模式切换">
-            <button class="mode-btn active" type="button" role="tab" aria-selected="true" data-mode="video">实机录像</button>
-            <button class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="flip">3D 翻牌互动</button>
-          </div>
-          <span class="ctrl-caption" id="hex-ctrl-caption">聚光灯聚焦 + 1.22x 平滑微推，突出三张海克斯卡</span>
-        </div>
-        <button class="ctrl-btn" id="hex-replay-btn" type="button">↻ 重播当前演示</button>
-      </div>
-    </div>
-
+    <DemoPlayer name="hex-offer" poster="hex-offer-live" title="海克斯三选一" focusAt={1.8} zoom={1.26} origin="50% 39%" />
     <div class="wrap has-features">
       <div class="caption-strip">
-        <div class="cap-col"><strong>绿框「首选」一眼锁定</strong><span>首选卡 2px 翡翠绿高亮，可选天蓝、弱卡直接提示刷新</span></div>
+        <div class="cap-col"><strong>绿框「首选」一眼锁定</strong><span>首选卡翡翠绿高亮，可选天蓝、弱卡直接提示刷新</span></div>
         <div class="cap-col"><strong>不写客户端数据</strong><span>只做画面识别与本机只读查询，不向游戏客户端写入任何数据</span></div>
         <div class="cap-col"><strong>实时看排名与胜率增量</strong><span>直接给出当前英雄在该稀有度里的排名与胜率表现</span></div>
       </div>
@@ -799,15 +398,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       <h2>选人界面，一眼定阵容</h2>
       <p>开局双卡自动套金框标出最强选择，备选池缺前排直接青蓝高亮提示补位</p>
     </div>
-    <div class="fullbleed-stage">
-      <div class="fullbleed-viewport" id="cs-vp" title="点击暂停或继续播放选人实机录像">
-        <video class="stage-video" id="cs-video" src="/assets/videos/champ-select-demo.mp4" poster="/assets/screens/champ-select-live.webp" autoplay muted loop playsinline></video>
-      </div>
-      <div class="stage-dock" style="padding-bottom:44px;">
-        <span class="ctrl-caption">7 秒精剪 · 客户端实机裁剪 · 玩家 ID 已脱敏</span>
-        <button class="ctrl-btn" id="cs-replay-btn" type="button">↻ 重播选人实机</button>
-      </div>
-    </div>
+    <DemoPlayer name="champ-select" poster="champ-select-live" title="选人补位" focusAt={2} zoom={1.09} origin="72% 35%" />
     <div class="wrap">
       <div class="feature-row">
         <div class="m-card">
@@ -830,16 +421,7 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
       <h2>打开商店，直接看下一件</h2>
       <p>按 P 打开商店瞬间，分类指引与绿、青、金装备推荐框自动弹出</p>
     </div>
-    <div class="fullbleed-stage">
-      <div class="fullbleed-viewport" id="shop-vp" title="点击暂停或继续播放商店实机录像">
-        <video class="stage-video" id="shop-video" src="/assets/videos/shop-stage-demo.mp4" poster="/assets/screens/shop-stage-live.webp" autoplay muted loop playsinline></video>
-      </div>
-      <div class="stage-dock" style="padding-bottom:44px;">
-        <span class="ctrl-caption">6 秒实机过渡 · 按 P 开商店自动弹出分类指引与装备框</span>
-        <button class="ctrl-btn" id="shop-replay-btn" type="button">↻ 重播开店推荐</button>
-      </div>
-    </div>
-
+    <DemoPlayer name="shop-stage" poster="shop-stage-live" title="商店出装" focusAt={2.25} zoom={1.2} origin="42% 52%" />
     <div class="wrap" style="padding-bottom:104px;">
       <div class="sub-head">
         <span class="new-chip">新功能</span>
@@ -1028,100 +610,12 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     </div>
   </footer>
 
+  <script is:inline src="/vendor/gsap.min.js"></script>
+  <script is:inline src="/vendor/ScrollTrigger.min.js"></script>
+  <script>
+    import '../scripts/chapters.js';
+  </script>
   <script is:inline>
-    const hexVp = document.getElementById('hex-vp');
-    const hexVideo = document.getElementById('hex-video');
-    const flipStage = document.getElementById('flip-stage');
-    const hexCaption = document.getElementById('hex-ctrl-caption');
-    let hexTimers = [];
-    let hexMode = 'video';
-
-    // 1. Sustained Spotlight + Zoom Focus: once Hex cards appear (>= 0.55s), stay focused until loop restarts!
-    hexVideo.addEventListener('timeupdate', () => {
-      if (hexMode !== 'video') return;
-      const t = hexVideo.currentTime;
-      if (t >= 0.55) {
-        hexVp.classList.add('is-spotlight');
-        hexCaption.textContent = '持续聚焦三张海克斯卡 · 压暗四周干扰并微推放大';
-      } else if (t < 0.35) {
-        hexVp.classList.remove('is-spotlight');
-        hexCaption.textContent = '全屏对局氛围 · 出现海克斯后自动持续聚焦';
-      }
-    });
-
-    // 2. Snappy Tool-Like 3D Flip over Real Cropped Backdrop (380ms flip + 65ms stagger + instant score snap)
-    function playHexFlipDemo() {
-      hexTimers.forEach(clearTimeout);
-      hexTimers = [];
-      flipStage.classList.remove('is-flipped', 'is-detected');
-      hexCaption.textContent = '真实对局底图局部聚焦 · 三张卡干脆翻开并瞬间出分';
-
-      void flipStage.offsetWidth;
-
-      hexTimers.push(setTimeout(() => {
-        flipStage.classList.add('is-flipped');
-      }, 45));
-
-      // Snappy tool-like response: cards finish flipping ~550ms -> immediately snap in scores + emerald sheen
-      hexTimers.push(setTimeout(() => {
-        flipStage.classList.add('is-detected');
-        hexCaption.textContent = '真实引擎数据（格雷福斯）：首选「巨人杀手 +2.2 · 53.5%」 · 点击画面可重播';
-      }, 580));
-    }
-
-    function setHexMode(mode) {
-      hexMode = mode;
-      document.querySelectorAll('#hex-mode-switch .mode-btn').forEach(b => {
-        const active = b.dataset.mode === mode;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      if (mode === 'video') {
-        hexVp.classList.add('mode-video');
-        hexVp.classList.remove('is-spotlight');
-        hexVideo.currentTime = 0;
-        hexVideo.play().catch(() => {});
-      } else {
-        hexVp.classList.remove('mode-video', 'is-spotlight');
-        hexVideo.pause();
-        playHexFlipDemo();
-      }
-    }
-
-    document.getElementById('hex-mode-switch').addEventListener('click', (e) => {
-      const btn = e.target.closest('.mode-btn');
-      if (btn) setHexMode(btn.dataset.mode);
-    });
-    hexVp.addEventListener('click', () => {
-      if (hexMode === 'video') {
-        hexVideo.paused ? hexVideo.play().catch(() => {}) : hexVideo.pause();
-      } else {
-        playHexFlipDemo();
-      }
-    });
-    document.getElementById('hex-replay-btn').addEventListener('click', () => {
-      if (hexMode === 'video') {
-        hexVp.classList.remove('is-spotlight');
-        hexVideo.currentTime = 0;
-        hexVideo.play().catch(() => {});
-      } else {
-        playHexFlipDemo();
-      }
-    });
-    document.getElementById('hero-replay').addEventListener('click', () => {
-      hexVp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setHexMode('flip');
-    });
-
-    const csVp = document.getElementById('cs-vp');
-    const csVideo = document.getElementById('cs-video');
-    const shopVp = document.getElementById('shop-vp');
-    const shopVideo = document.getElementById('shop-video');
-    csVp.addEventListener('click', () => csVideo.paused ? csVideo.play().catch(()=>{}) : csVideo.pause());
-    document.getElementById('cs-replay-btn').addEventListener('click', (e) => { e.stopPropagation(); csVideo.currentTime = 0; csVideo.play().catch(()=>{}); });
-    shopVp.addEventListener('click', () => shopVideo.paused ? shopVideo.play().catch(()=>{}) : shopVideo.pause());
-    document.getElementById('shop-replay-btn').addEventListener('click', (e) => { e.stopPropagation(); shopVideo.currentTime = 0; shopVideo.play().catch(()=>{}); });
-
     const morphFrame = document.getElementById('morph-frame');
     document.getElementById('morph-pills').addEventListener('click', (e) => {
       const btn = e.target.closest('.morph-btn'); if (!btn) return;
@@ -1187,14 +681,20 @@ const shaCmd = `Get-FileHash .\\${dl.file} -Algorithm SHA256`;
     document.querySelectorAll('.sha-copy').forEach(btn => {
       const code = btn.parentElement.querySelector('code');
       const label = btn.textContent;
+      let reset;
       btn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(code.textContent.trim());
+          btn.classList.add('copied');
           btn.textContent = '已复制 ✓';
         } catch {
           btn.textContent = '请手动复制';
         }
-        setTimeout(() => { btn.textContent = label; }, 1800);
+        clearTimeout(reset);
+        reset = setTimeout(() => {
+          btn.textContent = label;
+          btn.classList.remove('copied');
+        }, 1800);
       });
     });
   </script>

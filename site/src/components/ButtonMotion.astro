@@ -1,0 +1,51 @@
+<style is:global>
+  :is(button, a, input):focus-visible { outline: 3px solid #55bbff; outline-offset: 4px; }
+  :is(button, .pill-btn, .back-link):not(:disabled) {
+    transition: scale .28s cubic-bezier(.17,1.7,.48,1), translate .18s ease, background-color .2s,
+      color .2s, border-color .2s, box-shadow .2s, transform .28s ease, filter .2s;
+  }
+  :is(button:not(.choice), .pill-btn, .back-link) { position: relative; overflow: hidden; isolation: isolate; }
+  @media (hover: hover) {
+    :is(button:not(.choice), .pill-btn, .back-link):not(:disabled):hover {
+      translate: 0 -2px;
+      filter: brightness(1.13);
+    }
+  }
+  :is(button:not(.choice), .pill-btn, .back-link):not(:disabled):active {
+    translate: 0 0;
+    scale: .96;
+    transition-duration: .09s;
+  }
+  .tap-wave {
+    position: absolute;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff1 40%, #fff6 68%, transparent 72%);
+    z-index: 2;
+    pointer-events: none;
+    animation: tap .47s ease-out forwards;
+  }
+  @keyframes tap { from { scale: .04; } to { scale: 1; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    :is(button:not(.choice), .pill-btn, .back-link):is(:hover,:active) { scale: 1 !important; translate: none !important; }
+  }
+</style>
+<script>
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const target = event.target.closest<HTMLElement>('button, .pill-btn, .back-link');
+    if (!target || target.matches(':disabled')) return;
+    const surface = target.querySelector('.front') || target;
+    const rect = target.getBoundingClientRect();
+    const wave = document.createElement('span');
+    const size = Math.hypot(rect.width, rect.height) * 2;
+    wave.className = 'tap-wave';
+    wave.style.width = wave.style.height = size + 'px';
+    wave.style.left = (event.detail ? event.clientX - rect.left : rect.width / 2) + 'px';
+    wave.style.top = (event.detail ? event.clientY - rect.top : rect.height / 2) + 'px';
+    surface.append(wave);
+    setTimeout(() => wave.remove(), 500);
+  });
+</script>

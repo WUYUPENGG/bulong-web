@@ -1,0 +1,44 @@
+---
+const { slot } = Astro.props;
+---
+<svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id={`gem-${slot}`} x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="white" />
+      <stop offset=".46" stop-color="currentColor" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".38" />
+    </linearGradient>
+  </defs>
+  <g stroke="currentColor">
+    <circle cx="60" cy="60" r="46" opacity=".3" />
+    <circle cx="60" cy="60" r="51" stroke-dasharray="1 5.676" opacity=".6" />
+    <path d="M60 6 107 87H13Z M60 114 13 33H107Z" opacity=".16" />
+  </g>
+  <g fill={`url(#gem-${slot})`} stroke="currentColor" stroke-linejoin="round">
+    {slot === 0 ? (
+      <>
+        <path d="M51 52Q32 12 21 36Q16 52 51 57L31 39Z M69 52Q88 12 99 36Q104 52 69 57L89 39Z"/>
+        <path d="M42 61 21 57Q18 78 42 66Z M78 61 99 57Q102 78 78 66Z"/>
+        <path d="M43 61 60 46 77 61 60 67Z M44 68 60 74 76 68 73 79 60 84 47 79Z M52 86 60 89 68 86 60 98Z"/>
+        <path d="M50 46 45 27 60 37 75 27 70 46 60 41Z" />
+      </>
+    ) : slot === 1 ? (
+      <>
+        <path d="M60 4 74 31 68 68 60 79 52 68 46 31Z" />
+        <path d="M60 6 60 75 49 32Z" fill="white" fill-opacity=".84"/>
+        <path d="M60 20 66 35 60 57Z" fill="#004b51" />
+        <path d="M18 51 46 66 52 77 30 69Z M102 51 74 66 68 77 90 69Z M36 76 54 81 45 87Z M84 76 66 81 75 87Z"/>
+        <path d="M60 67 70 79 60 92 50 79Z M60 94 65 100 60 111 55 100Z" />
+        <path d="M60 73 65 79 60 85 55 79Z" fill="white"/>
+      </>
+    ) : (
+      <>
+        <path d="M16 34 41 48 60 17 79 48 104 34 89 75 76 86 86 56 69 63 60 40 51 63 34 56 44 86 31 75Z"/>
+        <path d="M60 49 73 72 60 93 47 72Z M41 38 31 23 48 30Z M79 38 89 23 72 30Z"/>
+        <path d="M60 54 60 86 51 72Z" fill="white"/>
+        <path d="M43 88 60 98 77 88 60 106Z"/>
+      </>
+    )}
+  </g>
+  <path d="m24 16 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z M93 76l2 8 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="white"/>
+</svg>

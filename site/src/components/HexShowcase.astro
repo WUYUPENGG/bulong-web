@@ -1,0 +1,85 @@
+---
+import "../styles/showcase.css";
+import catalog from '../../../shared/data/catalog.json';
+import AugmentArt from './AugmentArt.astro';
+
+const { patch, wan } = Astro.props;
+// The illustrated cards map to these IDs in display order.
+const ids = ['3048', '1134', '1389'];
+const examples = catalog.heroes.flatMap(hero => {
+  const cards = hero.top_augments.filter(a => a.rarity === 'prismatic' && ids.includes(a.id)).sort((a,b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  if (cards.length !== 3) return [];
+  const best = cards.reduce((a,b) => a.win > b.win ? a : b);
+  return [{
+    name: hero.name,
+    cards: cards.map(a => ({
+      name: a.name,
+      best: a.id === best.id,
+      win: (a.win * 100).toFixed(1) + '%',
+      detail: `${a.name} · ${a.games.toLocaleString('zh-CN')} 局 · 比英雄平均胜率${a.delta >= 0 ? '高' : '低'} ${Math.abs(a.delta)} 个百分点`
+    }))
+  }];
+}).sort((a,b) => Number(b.cards[1].best) - Number(a.cards[1].best));
+const first = examples[0];
+---
+<section id="hex" class="showcase">
+  <div class="sky" aria-hidden="true">
+    {Array.from({length: 52}, (_,i) => <i style={`left:${(i*37)%100}%;top:${(i*i*17+3*i)%97}%;animation-delay:-${i%11}s`}></i>)}
+  </div>
+  <div class="intro wrap">
+    <div class="pitch">
+      <div class="snapshot"><i></i>{patch} 版本 <span></span> {wan}万+ 局真实数据</div>
+      <h1>好哥们布隆<br/><em>你的海斗搭子</em></h1>
+      <p>海克斯三选一、选人补位、商店出装。<br/>对局中自动识别，把推荐标在你眼前。</p>
+      <div class="hero-ctas">
+        <a class="pill-btn lg primary" href="#download">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M1 3 9 2v7H1zm9-1L19 1v8h-9zM1 10h8v8l-8-1zm9 0h9v9l-9-1z"/></svg>
+          下载 Windows 便携版
+        </a>
+        {first && <button class="pill-btn lg ghost" id="hero-replay" type="button" aria-controls="deck">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="3" width="12" height="17" rx="2"/><path d="M6 6 2 7l4 15 9-2M15 8l2 3-2 3-2-3Z"/></svg>
+          体验翻牌
+        </button>}
+      </div>
+      <small>Windows 10/11 64 位　·　解压即用　·　无广告</small>
+    </div>
+    {first ? <div class="arena" data-examples={JSON.stringify(examples)}>
+      <svg class="orbit" viewBox="0 0 640 640" aria-hidden="true" fill="none" stroke="currentColor">
+        <circle cx="320" cy="320" r="278" opacity=".27"/>
+        <circle cx="320" cy="320" r="247" stroke-dasharray="1 9" stroke-width="5" opacity=".42"/>
+        <circle cx="320" cy="320" r="228" opacity=".24"/>
+        <path d="M320 42 561 181V459L320 598 79 459V181Z M79 181H561L320 598Z M320 42 561 459H79Z" opacity=".14"/>
+        {[0,60,120,180,240,300].map(angle=><path transform={`rotate(${angle} 320 320)`} d="M320 26 328 42 320 58 312 42Z M309 42H266 M331 42H374"/>)}
+      </svg>
+      <div id="deck" role="group" aria-label="海克斯三选一互动示例">
+        {first.cards.map((card, i) => (
+          <button type="button" class="choice" data-best={String(card.best)} aria-pressed={String(card.best)} aria-label={card.name}>
+            <span class="turn">
+              <span class="face reverse"><b>✦</b>点击翻开</span>
+              <span class="face front">
+                <span class="crest">{card.best ? '首选' : '可选'}</span>
+                <AugmentArt slot={i}/>
+                <strong>{card.name}</strong>
+                <span class="filigree">◆</span>
+                <span class="score">{card.win}</span>
+                <span class="metric">胜率</span>
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div class="reading">
+        <div class="scenario">
+          <span>三选一示例 <b>{first.name}</b></span>
+          <button type="button" class="next-hero">换个英雄 <span aria-hidden="true">↻</span></button>
+        </div>
+        <div role="status">{first.cards.find(c => c.best)?.detail}</div>
+      </div>
+    </div> : <img src="/assets/screens/hex-offer-live.webp" width="100%" alt="海克斯三选一实机演示" />}
+  </div>
+  <a href="#recording" class="explore">查看实机演示 <span aria-hidden="true"></span></a>
+</section>
+
+<script>
+  import '../scripts/showcase.js';
+</script>

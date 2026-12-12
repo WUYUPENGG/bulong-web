@@ -1,0 +1,64 @@
+---
+const { name, poster, title, focusAt, zoom, origin } = Astro.props;
+---
+<div class="player" data-focus={focusAt} style={`--zoom:${zoom}; --origin:${origin}`}>
+  <div class="screen">
+    <video src={`/assets/videos/${name}-demo.mp4`} poster={`/assets/screens/${poster}.webp`}
+      aria-label={title} muted playsinline loop controls preload="metadata"></video>
+    <div class="feedback" aria-hidden="true"></div>
+  </div>
+  <div class="controls" hidden>
+    <button type="button" class="play" aria-label="播放">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3 21 12 6 21Z"/></svg>
+    </button>
+    <span class="timer mono">0:00 / 0:00</span>
+    <input type="range" min="0" max="1" step=".01" value="0" aria-label={`${title}播放进度`}/>
+    <button type="button" class="replay" aria-label="重播">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 3v7h7"/></svg>
+    </button>
+    <button type="button" class="full" aria-label="全屏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3H9 M15 3h6v6 M21 15v6h-6 M9 21H3v-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<style>
+  .player {
+    width: min(1120px, calc(100% - 48px));
+    margin: auto;
+    background: #080e18;
+    border-radius: 22px;
+    border: 1px solid #91f0ff3d;
+    box-shadow: 0 24px 70px #0004;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen { position: relative; overflow: hidden; aspect-ratio: 16/9; cursor: pointer; }
+  video { width: 100%; height: 100%; display: block; transform-origin: var(--origin); transition: transform .65s var(--ease-apple); }
+  .focused video { transform: scale(var(--zoom)); }
+  .feedback {
+    position: absolute; inset: 0; margin: auto; width: 58px; height: 58px;
+    background: #050911cc; border-radius: 50%; color: white; pointer-events: none;
+    display: grid; place-items: center; opacity: 0; font-size: 22px;
+  }
+  .controls:not([hidden]) { display: flex; align-items: center; padding: 6px 12px; gap: 12px; }
+  .controls button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #d2e3f3; }
+  .controls button:hover { background: #ffffff16; color: var(--accent); }
+  .controls svg { width: 20px; height: 20px; }
+  .timer { font-size: 12px; color: #bdcdde; }
+  input { flex: 1; min-width: 30px; accent-color: var(--accent); cursor: pointer; height: 30px; }
+  .player:is(:fullscreen, .expanded) { width: 100%; border: 0; border-radius: 0; background: black; }
+  .player:is(:fullscreen, .expanded) .screen { flex: 1; min-height: 0; }
+  .player:is(:fullscreen, .expanded) video { object-fit: contain; transform: none; }
+  :global(html.watching) { overflow: hidden; }
+  .player.expanded { position: fixed; inset: 0; height: 100%; z-index: 110; transform: none !important; }
+  @media (max-width: 600px) {
+    .player { width: calc(100% - 24px); border-radius: 14px; }
+    .controls:not([hidden]) { padding: 2px 4px; gap: 4px; }
+    .timer { font-size: 10px; }
+  }
+</style>
+<script>
+  import '../scripts/players.js';
+</script>
