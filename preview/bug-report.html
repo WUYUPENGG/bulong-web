@@ -289,6 +289,11 @@
       <p>遇到识别异常或浮窗错位？留下邮箱并附上游戏内截图，我们第一时间定位修复。</p>
     </div>
 
+    <details style="margin-bottom: 24px; line-height: 1.8">
+      <summary>如何在桌面端一键导出日志？</summary>
+      <p>打开「设置」，点「检查更新」上方的「导出日志」，选择保存位置并点「导出」。点「复制反馈摘要」，检查隐私后将内容粘贴到「补充说明」。截图单独选择，ZIP 留在本机。</p>
+      <p>没有按钮时，在便携版的 userdata 或安装版的 %APPDATA%\BraumBro（旧版为 %APPDATA%\AramHex）中查看 aramhex.log，仅复制相关片段并删除个人信息。</p>
+    </details>
     <form class="form-card" id="bug-form" novalidate>
       <div class="err-msg" id="err-msg"></div>
 
@@ -342,15 +347,11 @@
       <!-- Target Repository Configuration -->
       <div class="field">
         <div class="field-label">
-          <span>截图上传目标仓库</span>
-          <span class="hint">后续对接正式 APP 后端后自动直传</span>
+          <span>反馈归档仓库</span>
+          <span class="hint">本地预览，模拟提交</span>
         </div>
         <div class="repo-box">
           <select class="select-input" id="repo-select">
-            <option value="WUYUPENGG/aramhex" data-path="bug-reports/screenshots">好哥们布隆主仓库（WUYUPENGG/aramhex）</option>
-            <option value="wuyupeng/aramhex" data-path="bug-reports/screenshots">NAS GitLab 镜像库（wuyupeng/aramhex）</option>
-            <option value="WUYUPENGG/aramhex-web" data-path="server/bug-reports/screenshots">官网仓库（WUYUPENGG/aramhex-web）</option>
-            <option value="custom" data-path="bug-reports/screenshots">自定义目标仓库（手动填写 owner/repo）</option>
           </select>
           <div class="custom-repo-row" id="custom-repo-row">
             <input class="text-input mono" id="custom-repo" type="text" placeholder="owner/repo，如 WUYUPENGG/my-assets" />
@@ -402,6 +403,11 @@
     const previewInfo = document.getElementById("preview-info");
     const removeBtn = document.getElementById("remove-img");
     const repoSelect = document.getElementById("repo-select");
+    for (const target of BUG_REPORT_API_CONFIG.presetTargetRepos) {
+      const option = new Option(target.label, target.repo || target.id);
+      option.dataset.path = target.pathPrefix;
+      repoSelect.add(option);
+    }
     const customRepoRow = document.getElementById("custom-repo-row");
     const customRepoEl = document.getElementById("custom-repo");
     const customPathEl = document.getElementById("custom-path");

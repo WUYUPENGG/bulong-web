@@ -1,5 +1,5 @@
 /**
- * 好哥们布隆（AramHex）游戏 Bug 反馈模块 — 标准化接口与数据结构定义
+ * 好哥们布隆（BraumBro）游戏 Bug 反馈模块 — 标准化接口与数据结构定义
  *
  * 后续对接正式 APP 后端仓库时，只需更新 BUG_REPORT_API_CONFIG.baseUrl 与鉴权头即可，
  * 前端表单与截图上传流程无需改动。
@@ -20,9 +20,9 @@ export const BUG_REPORT_API_CONFIG = {
   presetTargetRepos: [
     {
       id: "aramhex-main",
-      label: "好哥们布隆主仓库（WUYUPENGG/aramhex）",
+      label: "好哥们布隆主仓库（WUYUPENGG/braum-bro）",
       provider: "github",
-      repo: "WUYUPENGG/aramhex",
+      repo: "WUYUPENGG/braum-bro",
       branch: "main",
       pathPrefix: "bug-reports/screenshots",
     },
@@ -36,9 +36,9 @@ export const BUG_REPORT_API_CONFIG = {
     },
     {
       id: "aramhex-web",
-      label: "官网仓库（WUYUPENGG/aramhex-web）",
+      label: "官网仓库（WUYUPENGG/bulong-web）",
       provider: "github",
-      repo: "WUYUPENGG/aramhex-web",
+      repo: "WUYUPENGG/bulong-web",
       branch: "main",
       pathPrefix: "server/bug-reports/screenshots",
     },
@@ -84,7 +84,7 @@ export function validateScreenshotFile(file) {
  * @property {string} category        - 场景分类：hex | champ_select | shop | overlay | other
  * @property {string} description     - 问题描述（选填）
  * @property {string} app_version     - 客户端版本，如 1.3.0-test.14
- * @property {string} target_repo     - 截图指定上传的目标仓库（如 WUYUPENGG/aramhex-bug-assets）
+ * @property {string} target_repo     - 截图指定上传的目标仓库（如 WUYUPENGG/braum-bro）
  * @property {string} target_branch   - 目标分支，默认 main
  * @property {string} target_path     - 目标仓库子目录，默认 screenshots/incoming
  * @property {Object} screenshot      - 截图元数据或已上传返回的资产对象
@@ -93,10 +93,10 @@ export function buildBugReportPayload({
   email,
   category = "hex",
   description = "",
-  appVersion = "1.3.0-test.14",
-  targetRepo = "WUYUPENGG/aramhex-bug-assets",
+  appVersion = "",
+  targetRepo = BUG_REPORT_API_CONFIG.presetTargetRepos[0].repo,
   targetBranch = "main",
-  targetPath = "screenshots/incoming",
+  targetPath = BUG_REPORT_API_CONFIG.presetTargetRepos[0].pathPrefix,
   screenshot = null,
 }) {
   return {

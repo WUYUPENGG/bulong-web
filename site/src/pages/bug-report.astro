@@ -1,7 +1,6 @@
 ---
 import ButtonMotion from "../components/ButtonMotion.astro";
-import catalog from "../../../shared/data/catalog.json";
-const m = catalog.meta;
+import { BUG_REPORT_API_CONFIG } from "../../../shared/contracts/bug-report.js";
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -14,9 +13,6 @@ const m = catalog.meta;
   <link rel="icon" type="image/png" sizes="256x256" href="./assets/brand-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --canvas: #fbfbfd; --mist: #f2f6fa; --ice-tint: #e8f3ff; --surface: #ffffff;
@@ -79,6 +75,33 @@ const m = catalog.meta;
     .result-panel.show { display: block; }
     .result-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 14px; font-weight: 700; color: #4ade80; }
     .result-json { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: #bae6fd; background: rgba(255, 255, 255, 0.05); padding: 14px; border-radius: 12px; max-height: 280px; overflow: auto; }
+    .log-guide { margin-bottom: 22px; padding: 24px 28px; background: #f9fcff; border: 1px solid #cce0f8; border-radius: 22px; }
+    .log-guide h2 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+    .log-guide svg { color: #0068cf; }
+    .log-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; list-style: none; margin: 18px 0; counter-reset: step; }
+    .log-guide li { counter-increment: step; }
+    .log-guide h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
+    .log-guide h3::before { content: counter(step); border-radius: 50%; color: white; background: #096acc; font: 600 12px/23px var(--font-mono); text-align: center; width: 23px; }
+    .log-guide p { font-size: 14px; line-height: 1.75; color: var(--ink-2); }
+    .log-guide details { border-top: 1px solid #dbe7f6; padding-top: 14px; }
+    .log-guide summary { color: #045eae; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .log-guide details p { margin-top: 8px; overflow-wrap: anywhere; }
+    .log-guide code { font: 13px var(--font-mono); color: #124b77; }
+    .log-guide a { color: #045eae; text-decoration: underline; }
+    .field-label { flex-wrap: wrap; gap: 6px; }
+    .select-input { min-width: 0; text-overflow: ellipsis; }
+    #desc { scroll-margin-top: 80px; }
+    @media (max-width: 680px) {
+      .page-head { padding: 30px 0 20px; }
+      .log-guide ol { grid-template-columns: 1fr; gap: 14px; }
+      .log-guide, .form-card { padding: 18px; border-radius: 18px; }
+      .log-guide h2 { font-size: 17px; }
+      .wrap, .nav-inner { width: calc(100% - 28px); }
+      .custom-repo-row.show { grid-template-columns: 1fr; }
+      .repo-box, .dropzone { padding: 12px; }
+      .submit-btn { width: 100%; }
+      .preview-meta, .result-head { flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
@@ -96,11 +119,30 @@ const m = catalog.meta;
   <main class="wrap">
     <div class="page-head">
       <h1>游戏 Bug 反馈</h1>
-      <p>遇到识别异常或浮窗错位？留下邮箱并附上游戏内截图，我们第一时间定位修复。</p>
+      <p>请留下联系邮箱，附上问题截图。日志选填，可帮助我们定位异常。</p>
     </div>
 
-    <form class="form-card" id="bug-form" novalidate data-version={m.release_version}>
-      <div class="err-msg" id="err-msg"></div>
+    <section class="log-guide" aria-labelledby="log-title">
+      <h2 id="log-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/>
+        </svg>
+        如何在桌面端一键导出日志？
+      </h2>
+      <ol>
+        <li><h3>打开设置</h3><p>复现问题后，打开好哥们布隆，在左侧选「设置」。点右下角「检查更新」上方的「导出日志」。</p></li>
+        <li><h3>保存诊断包</h3><p>确认保存位置，点「导出」。只需要日志时，取消勾选「包含最近截图」。ZIP 保存在本机。</p></li>
+        <li><h3>粘贴反馈摘要</h3><p>点「复制反馈摘要」，粘贴到下方的<a href="#desc">补充说明</a>。补上出错时间和操作步骤，检查隐私后另附一张截图。</p></li>
+      </ol>
+      <details>
+        <summary>找不到「导出日志」或「复制反馈摘要」？</summary>
+        <p>test.36、test.38 等旧版没有导出按钮。便携版请打开程序旁的 <code>userdata</code> 文件夹。安装版按 Win + R，输入 <code>%APPDATA%\BraumBro</code> 后回车。更名前的安装版请查看 <code>%APPDATA%\AramHex</code>。</p>
+        <p>用记事本打开 <code>aramhex.log</code>，启动崩溃时可查看 <code>crash.log</code>。如果已有 ZIP，解压后在 <code>logs</code> 文件夹查找。只复制出错时间附近的几行，先删去账号、昵称和本机路径，再粘贴到补充说明。</p>
+      </details>
+    </section>
+
+    <form class="form-card" id="bug-form" novalidate>
+      <div class="err-msg" id="err-msg" role="alert"></div>
 
       <div class="field">
         <label class="field-label" for="email"><span>联系邮箱<span class="req">*</span></span><span class="hint">修复完成后通知你</span></label>
@@ -133,13 +175,12 @@ const m = catalog.meta;
       </div>
 
       <div class="field">
-        <div class="field-label"><span>截图上传目标仓库</span><span class="hint">服务端将按目标仓库路径自动归档</span></div>
+        <div class="field-label"><span>反馈归档仓库</span><span class="hint">官网按仓库名称归档，不会自动发布到 GitHub</span></div>
         <div class="repo-box">
-          <select class="select-input" id="repo-select">
-            <option value="WUYUPENGG/aramhex" data-path="bug-reports/screenshots">好哥们布隆主仓库（WUYUPENGG/aramhex）</option>
-            <option value="wuyupeng/aramhex" data-path="bug-reports/screenshots">NAS GitLab 镜像库（wuyupeng/aramhex）</option>
-            <option value="WUYUPENGG/aramhex-web" data-path="server/bug-reports/screenshots">官网仓库（WUYUPENGG/aramhex-web）</option>
-            <option value="custom" data-path="bug-reports/screenshots">自定义目标仓库（手动填写 owner/repo）</option>
+          <select class="select-input" id="repo-select" aria-label="反馈归档仓库">
+            {BUG_REPORT_API_CONFIG.presetTargetRepos.map(target => (
+              <option value={target.repo || target.id} data-path={target.pathPrefix}>{target.label}</option>
+            ))}
           </select>
           <div class="custom-repo-row" id="custom-repo-row">
             <input class="text-input mono" id="custom-repo" type="text" placeholder="owner/repo" />
@@ -149,12 +190,12 @@ const m = catalog.meta;
       </div>
 
       <div class="field">
-        <label class="field-label" for="desc"><span>补充说明（选填）</span><span class="hint">如分辨率、是否开 HDR 等</span></label>
-        <textarea class="textarea-input" id="desc" placeholder="简单描述遇到的情况…"></textarea>
+        <label class="field-label" for="desc"><span>补充说明（选填）</span><span class="hint">可粘贴反馈摘要，最多 2000 字</span></label>
+        <textarea class="textarea-input" id="desc" maxlength="2000" placeholder="请写明出错时间、操作步骤和实际现象，可在下方粘贴已检查的日志片段。"></textarea>
       </div>
 
       <div class="submit-row">
-        <span class="hint mono">已接入同源接口：POST /api/v1/uploads/screenshot & /api/v1/bug-reports</span>
+        <span class="hint">仅支持图片和文字，请勿上传 ZIP 或完整日志。</span>
         <button class="submit-btn" id="submit-btn" type="submit">提交 Bug 反馈</button>
       </div>
 
@@ -182,6 +223,15 @@ const m = catalog.meta;
     const resultPanel = document.getElementById("result-panel");
     const resultTicket = document.getElementById("result-ticket");
     const resultJson = document.getElementById("result-json");
+    descEl.addEventListener("paste", (event) => {
+      showError("");
+      const text = event.clipboardData?.getData("text/plain") || "";
+      const available = descEl.maxLength - descEl.value.length + descEl.selectionEnd - descEl.selectionStart;
+      if (text.length > available) {
+        event.preventDefault();
+        showError("补充说明超过 2000 字，请截取出错时间附近的日志。");
+      }
+    });
     const submitBtn = document.getElementById("submit-btn");
 
     let selectedCategory = "hex";
@@ -191,6 +241,7 @@ const m = catalog.meta;
     function showError(msg) {
       if (!msg) { errMsg.classList.remove("show"); return; }
       errMsg.textContent = msg; errMsg.classList.add("show");
+      errMsg.scrollIntoView({ block: "center" });
     }
     document.getElementById("cat-row").addEventListener("click", (e) => {
       const btn = e.target.closest(".cat-pill"); if (!btn) return;
@@ -255,7 +306,7 @@ const m = catalog.meta;
             email,
             category: selectedCategory,
             description: descEl.value.trim(),
-            app_version: form.dataset.version || "1.3.0-test.14",
+            app_version: descEl.value.match(/^BraumBro ([\w.-]+) · /m)?.[1] || "",
             upload_target: { repo: targetRepo, branch: "main", path_prefix: targetPath },
             screenshot: { ...upJson, dimensions: imgDim },
           }),

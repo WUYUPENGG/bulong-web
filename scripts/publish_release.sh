@@ -14,7 +14,7 @@
 #
 # 可用环境变量改默认值：
 #   APP_REPO     桌面端仓库路径，默认 ../aramhex
-#   GITHUB_REPO  默认 WUYUPENGG/aramhex
+#   GITHUB_REPO  默认 WUYUPENGG/braum-bro
 #   STAGING      本地暂存目录，默认 ~/.cache/aramhex-releases
 #   JOBS         并行分段数，默认 16
 #   NAS_HOST     默认 192.168.31.159
@@ -26,7 +26,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_REPO="${APP_REPO:-$ROOT/../aramhex}"
-GITHUB_REPO="${GITHUB_REPO:-WUYUPENGG/aramhex}"
 STAGING="${STAGING:-$HOME/.cache/aramhex-releases}"
 JOBS="${JOBS:-16}"
 NAS_HOST="${NAS_HOST:-192.168.31.159}"
@@ -56,7 +55,13 @@ fi
 BASE_VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$APP_REPO/lolhex/__init__.py" 2>/dev/null | head -1)"
 BASE_VERSION="${BASE_VERSION:-1.3.0}"
 VERSION="$BASE_VERSION-$TAG"
-ASSET="AramHex-Portable-$VERSION.zip"
+SLUG=BraumBro
+if [[ "$TAG" =~ ^test\.([0-9]+)$ ]] && (( 10#${BASH_REMATCH[1]} < 37 )); then
+  SLUG=AramHex
+  GITHUB_REPO="${GITHUB_REPO:-WUYUPENGG/aramhex}"
+fi
+GITHUB_REPO="${GITHUB_REPO:-WUYUPENGG/braum-bro}"
+ASSET="$SLUG-Portable-$VERSION.zip"
 RELEASE_URL="https://github.com/$GITHUB_REPO/releases/download/$TAG"
 STAGE_DIR="$STAGING/$TAG"
 

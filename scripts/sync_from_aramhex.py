@@ -3,7 +3,7 @@
 
 仅导出纯只读统计数据、官方名称/合成路径与独立出装知识库，不包含任何凭据、用户数据或第三方版权贴图。
 
-版本与下载信息从桌面端仓库的 git 标签推导（test.N → 1.3.0-test.N → AramHex-Portable-<版本>.zip），
+版本与下载信息从桌面端仓库的 git 标签推导（test.N → 1.3.0-test.N → BraumBro-Portable-<版本>.zip），
 也可以用 --release-tag 显式指定。站点自己的字段（备案号）会从现有 catalog.json 里保留。
 """
 
@@ -75,7 +75,7 @@ def detect_release(source_root: Path, tag: str | None) -> dict:
     """推导当前测试包的版本号、产物名与下载入口。
 
     版本号规则见桌面端 lolhex/__init__.py（基础版本 + "-" + 测试标签），
-    产物命名见桌面端 packaging/package.ps1（AramHex-Portable-<版本>.zip）。
+    产物命名见桌面端 packaging/package.ps1（BraumBro-Portable-<版本>.zip）。
     """
     if not tag:
         tags = list_test_tags(source_root)
@@ -92,8 +92,12 @@ def detect_release(source_root: Path, tag: str | None) -> dict:
         pass
 
     version = f"{base}-{tag}"
-    asset = f"AramHex-Portable-{version}.zip"
-    release_url = f"https://github.com/WUYUPENGG/aramhex/releases/tag/{tag}"
+    # Historical tags still refer to the original repository and package names.
+    legacy = tag.startswith("test.") and tag[5:].isdigit() and int(tag[5:]) < 37
+    repo = "WUYUPENGG/aramhex" if legacy else "WUYUPENGG/braum-bro"
+    slug = "AramHex" if legacy else "BraumBro"
+    asset = f"{slug}-Portable-{version}.zip"
+    release_url = f"https://github.com/{repo}/releases/tag/{tag}"
     return {
         "release_version": version,
         "release_tag": tag,
@@ -103,7 +107,7 @@ def detect_release(source_root: Path, tag: str | None) -> dict:
         "download": {
             "file": asset,
             "url": f"/download/{asset}",
-            "github_url": f"https://github.com/WUYUPENGG/aramhex/releases/download/{tag}/{asset}",
+            "github_url": f"https://github.com/{repo}/releases/download/{tag}/{asset}",
         },
     }
 
@@ -252,9 +256,9 @@ def export_catalog(source_root: Path, dest_root: Path, release_tag: str | None =
             "app_name": "好哥们布隆",
             "tagline": "画面识别为主的海克斯大乱斗桌面助手：选人补位、海克斯三选一、商店出装、双方阵容分析全程辅助",
             **release,
-            "releases_url": "https://github.com/WUYUPENGG/aramhex/releases",
-            "repo_url": "https://github.com/WUYUPENGG/aramhex",
-            "issues_url": "https://github.com/WUYUPENGG/aramhex/issues",
+            "releases_url": "https://github.com/WUYUPENGG/braum-bro/releases",
+            "repo_url": "https://github.com/WUYUPENGG/braum-bro",
+            "issues_url": "https://github.com/WUYUPENGG/braum-bro/issues",
             "patch": str(latest.get("patch") or knowledge.get("patch") or "16.23"),
             "dataset_seq": int(latest.get("seq") or knowledge.get("dataset_seq") or 22),
             "snapshot_at": str(latest.get("snapshot_at") or knowledge.get("dataset_snapshot") or ""),

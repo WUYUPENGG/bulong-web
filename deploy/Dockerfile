@@ -24,6 +24,7 @@ RUN npm ci --no-audit --no-fund --registry="${NPM_REGISTRY}"
 # 再拷源码与共享数据（.dockerignore 已排除 node_modules / dist / .astro）
 COPY site/ ./
 COPY shared/data/ /build/shared/data/
+COPY shared/contracts/ /build/shared/contracts/
 RUN npm run build
 
 # ---------------------------------------------------------------- runtime

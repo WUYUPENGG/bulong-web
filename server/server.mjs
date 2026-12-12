@@ -701,6 +701,14 @@ function sanitizeSegment(str, fallback = "default") {
   return cleaned || fallback;
 }
 
+// Keep cached forms filing under the new GitHub names. The lowercase NAS mirror is distinct.
+function feedbackRepo(value) {
+  const repo = sanitizeSegment(value, "WUYUPENGG/braum-bro");
+  if (repo === "WUYUPENGG/aramhex") return "WUYUPENGG/braum-bro";
+  if (repo === "WUYUPENGG/aramhex-web") return "WUYUPENGG/bulong-web";
+  return repo;
+}
+
 function buildBugReportHandler(bugReportsDir, log) {
   return async function handleBugPost(req, res, url) {
     if (url.pathname === "/api/v1/uploads/screenshot") {
@@ -716,7 +724,7 @@ function buildBugReportHandler(bugReportsDir, log) {
       if (!verifyImageMagicBytes(buf, mime)) {
         return apiError(req, res, 400, "invalid_image_signature", "文件头校验失败：请上传真实的 PNG / JPG / WebP 图片");
       }
-      const targetRepo = sanitizeSegment(req.headers["x-target-repo"], "WUYUPENGG/aramhex");
+      const targetRepo = feedbackRepo(req.headers["x-target-repo"]);
       const targetBranch = sanitizeSegment(req.headers["x-target-branch"], "main");
       const targetPath = sanitizeSegment(req.headers["x-target-path"], "bug-reports/screenshots");
       const rawName = decodeURIComponent(String(req.headers["x-filename"] || `screenshot${ext}`));
@@ -759,7 +767,7 @@ function buildBugReportHandler(bugReportsDir, log) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
         return apiError(req, res, 400, "invalid_email", "请提供有效的联系邮箱");
       }
-      const targetRepo = sanitizeSegment(body?.upload_target?.repo, "WUYUPENGG/aramhex");
+      const targetRepo = feedbackRepo(body?.upload_target?.repo);
       const ticketId = `BR-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomInt(1000, 9999)}`;
       const record = {
         ticket_id: ticketId,
@@ -767,7 +775,7 @@ function buildBugReportHandler(bugReportsDir, log) {
         email,
         category: String(body.category || "hex"),
         description: String(body.description || "").slice(0, 2000),
-        app_version: String(body.app_version || "1.3.0-test.14"),
+        app_version: String(body.app_version || "").slice(0, 64),
         upload_target: {
           repo: targetRepo,
           branch: sanitizeSegment(body?.upload_target?.branch, "main"),
