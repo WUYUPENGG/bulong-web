@@ -1,90 +1,76 @@
 const hero = document.querySelector('.showcase');
 const arena = hero.querySelector('.arena');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 
 new IntersectionObserver(([entry]) => {
   hero.classList.toggle('resting', !entry.isIntersecting);
 }).observe(hero);
 
-hero.addEventListener('pointermove', event => {
-  if (!mouse.matches || reduced.matches) return;
-  const sky = hero.querySelector('.sky');
-  sky.style.setProperty('--x', event.clientX + 'px');
-  sky.style.setProperty('--y', event.clientY - hero.getBoundingClientRect().top + 'px');
-});
-
 if (arena) {
   const examples = JSON.parse(arena.dataset.examples);
   const deck = arena.querySelector('#deck');
   const choices = [...deck.querySelectorAll('.choice')];
+  const tiers = [...arena.querySelectorAll('.tiers button')];
   const status = arena.querySelector('[role="status"]');
   const next = arena.querySelector('.next-hero');
-  const replay = document.querySelector('#hero-replay');
   let index = 0;
-  let reveal;
+  let active = -1;
   next.hidden = examples.length < 2;
 
-  function deal() {
-    reveal?.cancel();
-    deck.classList.add('concealed');
-    choices.forEach((choice, i) => {
-      choice.setAttribute('aria-pressed', 'false');
-      choice.setAttribute('aria-label', `翻开第 ${i+1} 张牌`);
-    });
-    status.textContent = '任选一张翻开，看看哪张胜率最高';
-  }
-
-  function select(selected) {
-    const cards = examples[index].cards;
-    const best = cards.find(c => c.best);
-    const opening = deck.classList.contains('concealed');
-    choices.forEach((choice, i) => {
+  function turn(selected) {
+    active = selected;
+    const {name, groups} = examples[index];
+    const cards = groups[deck.dataset.tier];
+    choices.forEach((button, i) => {
       const card = cards[i];
-      const label = card.best ? '首选' : '可选';
-      choice.dataset.best = String(card.best);
-      choice.setAttribute('aria-pressed', String(i === selected));
-      choice.setAttribute('aria-label', `${card.name}，${label}，胜率 ${card.win}`);
-      choice.querySelector('.crest').textContent = label;
-      choice.querySelector('.score').textContent = card.win;
-      choice.style.setProperty('--delay', ((i - selected + 3) % 3) * 105 + 'ms');
+      const flipped = selected === i;
+      const action = flipped ? '返回统计' : '查看效果';
+      const content = flipped ? card.desc : `胜率 ${card.win}，${card.games} 局`;
+      button.setAttribute('aria-pressed', String(flipped));
+      button.setAttribute('aria-label', `${card.name}，${i === 1 ? '首选' : '可选'}，${content}，${action}`);
+      button.querySelector('.action').textContent = action;
     });
-    deck.classList.remove('concealed');
-    reveal?.cancel();
-    const card = cards[selected];
-    status.textContent = card.detail + (card.best ? '，三项中最高' : `，低于${best.name}`);
-    if (!reduced.matches) {
-      reveal = status.animate([{ opacity: 0, transform: 'translateY(6px)' }, {opacity: 1, transform: 'none'}],
-        {duration: 270, delay: opening ? 540 : 0, fill: 'backwards'});
-    }
+    const label = tiers.find(btn => btn.dataset.tier === deck.dataset.tier).textContent;
+    status.textContent = selected < 0
+      ? `${name} · ${label}三选一示例，点击卡牌查看效果`
+      : `${cards[selected].name} · ${cards[selected].desc}`;
   }
 
-  select(examples[0].cards.findIndex(card => card.best));
-  replay.addEventListener('click', () => {
-    deal();
-    choices[0].focus({preventScroll: true});
-    if (arena.getBoundingClientRect().bottom > innerHeight) arena.scrollIntoView({block: 'center'});
+  function render(tier) {
+    const example = examples[index];
+    arena.querySelector('.scenario b').textContent = example.name;
+    arena.querySelector('.scenario img').src = example.portrait;
+    tiers.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.tier === tier)));
+    deck.dataset.tier = tier;
+    choices.forEach((button, i) => {
+      const card = example.groups[tier][i];
+      button.querySelector('img').src = card.src;
+      button.querySelector('strong').textContent = card.name;
+      button.querySelector('.score').textContent = card.win;
+      button.querySelector('.metric span:last-child').textContent = `${card.games} 局`;
+      button.querySelector('.reverse span').textContent = card.desc;
+    });
+    turn(-1);
+    // Changing the data must never expose the previous card's half-turn.
+    deck.querySelectorAll('.turn').forEach(panel => panel.getAnimations().forEach(a => a.finish()));
+  }
+
+  document.querySelector('#hero-replay').addEventListener('click', () => {
+    turn(active === 1 ? -1 : 1);
+    choices[1].focus({preventScroll: true});
+    if (arena.getBoundingClientRect().bottom > innerHeight) {
+      arena.scrollIntoView({block: 'center', behavior: reduced.matches ? 'instant' : 'smooth'});
+    }
   });
   next.addEventListener('click', () => {
     index = (index + 1) % examples.length;
-    arena.querySelector('.scenario b').textContent = examples[index].name;
-    deal();
-    choices[0].focus({preventScroll: true});
+    render(deck.dataset.tier);
   });
-  choices.forEach((choice, i) => {
-    choice.addEventListener('click', () => select(i));
-    choice.addEventListener('pointermove', event => {
-      if (reduced.matches || !mouse.matches) return;
-      const box = choice.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width;
-      const y = (event.clientY - box.top) / box.height;
-      choice.style.setProperty('--rx', (0.5 - y) * 16 + 'deg');
-      choice.style.setProperty('--ry', (x - 0.5) * 18 + 'deg');
-      choice.style.setProperty('--gx', x * 100 + '%');
-      choice.style.setProperty('--gy', y * 100 + '%');
-    });
-    choice.addEventListener('pointerleave', () => {
-      for (const key of ['--rx','--ry','--gx','--gy']) choice.style.removeProperty(key);
-    });
+  tiers.forEach(btn => btn.addEventListener('click', () => render(btn.dataset.tier)));
+  choices.forEach((button, i) => {
+    button.addEventListener('click', () => turn(active === i ? -1 : i));
+  });
+  arena.addEventListener('keydown', event => {
+    if (event.key === 'Escape') turn(-1);
   });
 }

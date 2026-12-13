@@ -1,31 +1,28 @@
 ---
 import "../styles/showcase.css";
 import catalog from '../../../shared/data/catalog.json';
-import AugmentArt from './AugmentArt.astro';
+import stats from '../data/showcase.json';
 
 const { patch, wan } = Astro.props;
-// The illustrated cards map to these IDs in display order.
-const ids = ['3048', '1134', '1389'];
-const examples = catalog.heroes.flatMap(hero => {
-  const cards = hero.top_augments.filter(a => a.rarity === 'prismatic' && ids.includes(a.id)).sort((a,b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-  if (cards.length !== 3) return [];
-  const best = cards.reduce((a,b) => a.win > b.win ? a : b);
-  return [{
-    name: hero.name,
-    cards: cards.map(a => ({
-      name: a.name,
-      best: a.id === best.id,
-      win: (a.win * 100).toFixed(1) + '%',
-      detail: `${a.name} · ${a.games.toLocaleString('zh-CN')} 局 · 比英雄平均胜率${a.delta >= 0 ? '高' : '低'} ${Math.abs(a.delta)} 个百分点`
-    }))
-  }];
-}).sort((a,b) => Number(b.cards[1].best) - Number(a.cards[1].best));
+const tiers = { prismatic: '棱彩', gold: '黄金', silver: '白银' };
+const augments = new Map(catalog.augments.map(a => [a.id, a]));
+const examples = ['51', '119', '81'].flatMap(id => {
+  const hero = catalog.heroes.find(h => h.id === id);
+  const snapshot = stats[id as keyof typeof stats];
+  if (!hero || !snapshot) return [];
+  const groups = Object.fromEntries(Object.entries(snapshot).map(([tier, rows]) => [
+    tier, rows.map(({id, win, games}) => {
+      const {name, desc} = augments.get(id)!;
+      return {name, desc, src: `/assets/augments/${id}.png`,
+        win: (win * 100).toFixed(1) + '%', games: games.toLocaleString('zh-CN')};
+    })
+  ]));
+  return [{name: hero.name, portrait: `/assets/augments/hero-${id}.png`, groups}];
+});
 const first = examples[0];
 ---
 <section id="hex" class="showcase">
-  <div class="sky" aria-hidden="true">
-    {Array.from({length: 52}, (_,i) => <i style={`left:${(i*37)%100}%;top:${(i*i*17+3*i)%97}%;animation-delay:-${i%11}s`}></i>)}
-  </div>
+  <div class="sky" aria-hidden="true"></div>
   <div class="intro wrap">
     <div class="pitch">
       <div class="snapshot"><i></i>{patch} 版本 <span></span> {wan}万+ 局真实数据</div>
@@ -44,36 +41,37 @@ const first = examples[0];
       <small>Windows 10/11 64 位　·　解压即用　·　无广告</small>
     </div>
     {first ? <div class="arena" data-examples={JSON.stringify(examples)}>
-      <svg class="orbit" viewBox="0 0 640 640" aria-hidden="true" fill="none" stroke="currentColor">
-        <circle cx="320" cy="320" r="278" opacity=".27"/>
-        <circle cx="320" cy="320" r="247" stroke-dasharray="1 9" stroke-width="5" opacity=".42"/>
-        <circle cx="320" cy="320" r="228" opacity=".24"/>
-        <path d="M320 42 561 181V459L320 598 79 459V181Z M79 181H561L320 598Z M320 42 561 459H79Z" opacity=".14"/>
-        {[0,60,120,180,240,300].map(angle=><path transform={`rotate(${angle} 320 320)`} d="M320 26 328 42 320 58 312 42Z M309 42H266 M331 42H374"/>)}
-      </svg>
-      <div id="deck" role="group" aria-label="海克斯三选一互动示例">
-        {first.cards.map((card, i) => (
-          <button type="button" class="choice" data-best={String(card.best)} aria-pressed={String(card.best)} aria-label={card.name}>
+      <div class="tiers" role="group" aria-label="海克斯等级">
+        {Object.entries(tiers).map(([key, label]) => (
+          <button type="button" data-tier={key} aria-pressed={String(key === 'prismatic')}>{label}</button>
+        ))}
+      </div>
+      <div id="deck" data-tier="prismatic" role="group" aria-label="海克斯三选一互动示例">
+        {first.groups.prismatic.map((card, i) => (
+          <button type="button" class="choice" aria-pressed="false"
+            aria-label={`${card.name}，${i === 1 ? '首选' : '可选'}，胜率 ${card.win}，${card.games} 局，查看效果`}>
+            <span class="crest">{i === 1 ? '首选' : '可选'}</span>
+            <img width="256" height="256" src={card.src} alt="" />
+            <strong>{card.name}</strong>
+            <span class="filigree" aria-hidden="true">◆</span>
             <span class="turn">
-              <span class="face reverse"><b>✦</b>点击翻开</span>
               <span class="face front">
-                <span class="crest">{card.best ? '首选' : '可选'}</span>
-                <AugmentArt slot={i}/>
-                <strong>{card.name}</strong>
-                <span class="filigree">◆</span>
                 <span class="score">{card.win}</span>
-                <span class="metric">胜率</span>
+                <span class="metric"><span>胜率</span><span>{card.games} 局</span></span>
               </span>
+              <span class="face reverse"><span>{card.desc}</span></span>
             </span>
+            <span class="action">查看效果</span>
           </button>
         ))}
       </div>
       <div class="reading">
         <div class="scenario">
-          <span>三选一示例 <b>{first.name}</b></span>
+          <img width="34" height="34" src={first.portrait} alt="" />
+          <b>{first.name}</b>
           <button type="button" class="next-hero">换个英雄 <span aria-hidden="true">↻</span></button>
         </div>
-        <div role="status">{first.cards.find(c => c.best)?.detail}</div>
+        <div role="status">{first.name} · 棱彩三选一示例，点击卡牌查看效果</div>
       </div>
     </div> : <img src="/assets/screens/hex-offer-live.webp" width="100%" alt="海克斯三选一实机演示" />}
   </div>

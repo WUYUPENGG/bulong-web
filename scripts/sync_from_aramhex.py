@@ -144,6 +144,13 @@ def export_catalog(source_root: Path, dest_root: Path, release_tag: str | None =
 
     # 1) 全英雄胜率榜 + 核心三件 + 精选高 Δ 海克斯
     hero_rows = []
+    # Keep the interactive demo independent of the four-row mini-program payload.
+    showcase = {}
+    demo_ids = {
+        "prismatic": ("3048", "1134", "1389"),
+        "gold": ("3131", "3081", "2083"),
+        "silver": ("1206", "1026", "1007", "3051", "1214"),
+    }
     valid_wins = sorted(
         ((hid, float(row.get("win_rate") or 0.0)) for hid, row in heroes_stats.items() if row.get("win_rate") is not None),
         key=lambda kv: -kv[1],
@@ -187,6 +194,16 @@ def export_catalog(source_root: Path, dest_root: Path, release_tag: str | None =
                 "games": ag,
             })
         aug_cands.sort(key=lambda x: (-x["delta"], -x["games"]))
+        if str(hid) in ("51", "119", "81"):
+            tiers = {}
+            for tier, ids in demo_ids.items():
+                eligible = {a["id"]: a for a in aug_cands if a["rarity"] == tier}
+                cards = [eligible[aid] for aid in ids if aid in eligible][:3]
+                if len(cards) == 3:
+                    cards.sort(key=lambda a: a["win"], reverse=True)
+                    tiers[tier] = [{k: cards[i][k] for k in ("id", "games", "win")} for i in (2, 0, 1)]
+            if len(tiers) == len(demo_ids):
+                showcase[str(hid)] = tiers
         hero_rows.append({
             "id": str(hid),
             "name": sh.get("name") or str(hid),
@@ -304,6 +321,10 @@ def export_catalog(source_root: Path, dest_root: Path, release_tag: str | None =
             "augment_synergies": knowledge.get("augment_synergies") or {},
         },
     }
+
+    demo_file = dest_root / "site" / "src" / "data" / "showcase.json"
+    demo_file.parent.mkdir(parents=True, exist_ok=True)
+    demo_file.write_text(json.dumps(showcase, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     shared_dir = dest_root / "shared" / "data"
     shared_dir.mkdir(parents=True, exist_ok=True)

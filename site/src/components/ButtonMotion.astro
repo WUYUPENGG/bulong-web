@@ -36,8 +36,7 @@
   document.addEventListener('click', event => {
     if (!(event.target instanceof Element) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const target = event.target.closest<HTMLElement>('button, .pill-btn, .back-link');
-    if (!target || target.matches(':disabled')) return;
-    const surface = target.querySelector('.front') || target;
+    if (!target || target.matches(':disabled, .choice')) return;
     const rect = target.getBoundingClientRect();
     const wave = document.createElement('span');
     const size = Math.hypot(rect.width, rect.height) * 2;
@@ -45,7 +44,7 @@
     wave.style.width = wave.style.height = size + 'px';
     wave.style.left = (event.detail ? event.clientX - rect.left : rect.width / 2) + 'px';
     wave.style.top = (event.detail ? event.clientY - rect.top : rect.height / 2) + 'px';
-    surface.append(wave);
+    target.append(wave);
     setTimeout(() => wave.remove(), 500);
   });
 </script>
